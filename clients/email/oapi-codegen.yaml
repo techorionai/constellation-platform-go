@@ -1,0 +1,9 @@
+package: email
+generate:
+  client: true
+  models: true
+output: email.gen.go
+output-options:
+  # Only an email provider calls this operation. A service never calls it.
+  exclude-operation-ids:
+    - ProviderNotifications_receive
