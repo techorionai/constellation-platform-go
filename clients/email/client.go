@@ -71,8 +71,9 @@ func WithPropagators(p propagation.TextMapPropagator) Option {
 }
 
 // WithMaxResponseBytes sets the largest response body that the client reads. The
-// default is 1 MiB. The range is 1 KiB to 64 MiB. A template has up to 2 MiB of text.
-// So a template reader sets a larger value or
+// default is 1 MiB. The range is 1 KiB to 64 MiB. A template has a text and an
+// html of 1 MiB each. JSON escape characters can make the body of a template
+// larger than 2 MiB, up to 12 MiB. So a template reader sets a larger value or
 // a small pageSize.
 func WithMaxResponseBytes(n int64) Option { return func(o *options) { o.maxResponse = n } }
 

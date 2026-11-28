@@ -1,6 +1,7 @@
 package email
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,12 +23,15 @@ var (
 	// ErrConflict is a request that conflicts with the state of the service, for
 	// example a template key that exists.
 	ErrConflict = errors.New("clients/email: conflict")
-	// ErrDenied is a request that the token or the role does not allow.
+	// ErrDenied is a request that the token or the role does not allow (401 and
+	// 403). A 401 can come from an old token. A caller can get a new token and
+	// send the request one more time. A 403 is permanent for this token.
 	ErrDenied = errors.New("clients/email: denied")
 	// ErrUnavailable is a failure that a retry can fix. [RetryAfter] can give a
 	// wait time.
 	ErrUnavailable = errors.New("clients/email: service unavailable")
-	// ErrRejected is another 4xx result.
+	// ErrRejected is another 4xx result or a 3xx result. The client does not
+	// follow a redirect.
 	ErrRejected = errors.New("clients/email: request rejected")
 	// ErrIdempotencyKeyReused is an Idempotency-Key that the caller used with a
 	// different request body.
@@ -163,6 +167,10 @@ func RequestError(err error) error {
 			return &Error{kind: ErrDenied, cause: fmt.Errorf("token endpoint returned %s", oe.Code)}
 		}
 		return &Error{kind: ErrUnavailable, cause: fmt.Errorf("token endpoint returned %s", oe.Code)}
+	}
+	// A cancel by the caller is not a failure that a retry can fix.
+	if errors.Is(err, context.Canceled) {
+		return &Error{kind: context.Canceled, cause: err}
 	}
 	// This covers auth.ErrTokenUnavailable, a network error, a time out, and
 	// ErrResponseTooLarge. The wait time of the token endpoint goes on.

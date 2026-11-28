@@ -267,12 +267,16 @@ func TestU4ErrorMap(t *testing.T) {
 		{"other oauth", &auth.OAuthError{Code: "server_error"}, email.ErrUnavailable, 0, false},
 		{"token unavailable", auth.ErrTokenUnavailable, email.ErrUnavailable, 0, false},
 		{"token unavailable wait", &auth.UnavailableError{Err: auth.ErrTokenUnavailable, RetryAfter: 9 * time.Second}, email.ErrUnavailable, 9 * time.Second, true},
+		{"canceled", context.Canceled, context.Canceled, 0, false},
 		{"network", errors.New("dial tcp: refused"), email.ErrUnavailable, 0, false},
 		{"too large", email.ErrResponseTooLarge, email.ErrUnavailable, 0, false},
 	} {
 		got := email.RequestError(rc.err)
 		if !errors.Is(got, rc.want) {
 			t.Errorf("%s: err = %v", rc.name, got)
+		}
+		if rc.name == "canceled" && errors.Is(got, email.ErrUnavailable) {
+			t.Error("canceled maps to ErrUnavailable")
 		}
 		if d, ok := email.RetryAfter(got); ok != rc.ok || d != rc.wait {
 			t.Errorf("%s: RetryAfter = %v %v", rc.name, d, ok)
@@ -296,11 +300,13 @@ func TestU5RedirectAndLimit(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	resp, err := newClient(t, srv.URL, okTokens()).MessagesGetWithResponse(context.Background(), email.ResourceId{})
-	if err == nil {
-		// The client returns the 302 response. The error map treats it as not usable.
-		if got := email.ResponseError(resp.HTTPResponse, resp.Body); got == nil {
-			t.Error("302 gives no error")
-		}
+	if err != nil {
+		t.Fatalf("the client must return the 302 response: %v", err)
+	}
+	got := email.ResponseError(resp.HTTPResponse, resp.Body)
+	var ee *email.Error
+	if !errors.Is(got, email.ErrRejected) || !errors.As(got, &ee) || ee.Status != http.StatusFound {
+		t.Errorf("302 error = %v", got)
 	}
 	if hit.Load() {
 		t.Error("the client followed the redirect")
@@ -312,7 +318,7 @@ func TestU5RedirectAndLimit(t *testing.T) {
 	}))
 	t.Cleanup(big.Close)
 	_, err = newClient(t, big.URL, okTokens()).MessagesGetWithResponse(context.Background(), email.ResourceId{})
-	got := email.RequestError(err)
+	got = email.RequestError(err)
 	if !errors.Is(got, email.ErrUnavailable) || !errors.Is(got, email.ErrResponseTooLarge) {
 		t.Errorf("err = %v", got)
 	}

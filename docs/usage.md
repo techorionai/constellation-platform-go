@@ -2285,7 +2285,7 @@ The generated methods return no error for a 4xx or a 5xx result. `email.Response
 | ------ | ----- |
 | 2xx | `nil` |
 | 400, 413 | `email.ErrInvalid` |
-| 401, 403 | `email.ErrDenied` |
+| 401, 403 | `email.ErrDenied`. A 401 can come from an old token, so a caller can get a new token and send the request one more time. A 403 is permanent for this token |
 | 404 | `email.ErrNotFound` |
 | 409 `idempotency_request_in_progress` | `email.ErrIdempotencyInProgress`, with a wait time if `Retry-After` is present |
 | Other 409 | `email.ErrConflict` |
@@ -2295,9 +2295,10 @@ The generated methods return no error for a 4xx or a 5xx result. `email.Response
 | 422 `template_variables_invalid` | `email.ErrTemplateVariablesInvalid` |
 | Other 422 | `email.ErrInvalid` |
 | 408, 429, 5xx | `email.ErrUnavailable`, with a wait time for a 429 or a 503 with `Retry-After` |
-| Other 4xx | `email.ErrRejected` |
+| Other 4xx, and 3xx (the client does not follow a redirect) | `email.ErrRejected` |
 | Network error, `email.ErrResponseTooLarge`, `auth.ErrTokenUnavailable` | `email.ErrUnavailable`, with a wait time if the token source gives one |
 | OAuth error `invalid_client`, `invalid_scope`, or `unauthorized_client` from the token source | `email.ErrDenied` |
+| `context.Canceled` | An `*email.Error` that wraps `context.Canceled`, not `email.ErrUnavailable`. Do not retry |
 | Other request error | `email.ErrUnavailable` |
 
 Rules and limits:
@@ -2308,7 +2309,7 @@ Rules and limits:
 - A send needs an `Idempotency-Key` header for a safe retry. Use the same key and the same body for a retry. A different body with the same key gives `email.ErrIdempotencyKeyReused`.
 - The caller gives the scopes. The client asks for the audience `email`. The package imports the port `auth.TokenSource`, not the adapter `auth/clientcred`.
 - The client does not follow redirects, because a redirect target must not get the token.
-- The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB. A template has `text` and `html` of 1 MiB each, so a template reader sets a larger limit or a small `pageSize`. A larger body gives the error `email.ErrResponseTooLarge`.
+- The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB. A template has `text` and `html` of 1 MiB each. JSON escape characters can make the body of a template larger than 2 MiB, up to 12 MiB. A template reader sets a larger limit or a small `pageSize`. A larger body gives the error `email.ErrResponseTooLarge`.
 - The email provider is a setting of the email service and not of the caller. The client has no provider type, field, or name.
 - The client does not have the operation that an email provider calls to send delivery notifications. A service never calls it.
 - The update steps of the generated client are the same as for `clients/identity`. Copy the 3 OpenAPI files of the new tag.
