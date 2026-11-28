@@ -206,9 +206,10 @@ An alert on a high rate of `keys_unavailable` or of `network_error` shows that t
 
 - The generated identity client is `clients/identity/identity.gen.go`. It comes from `api/openapi/Constellation.Identity.openapi.yaml`, a copy of a file of a `constellation-contracts` release tag. The tag is in `api/openapi/CONTRACTS_VERSION`.
 - The generated events client is `clients/events/events.gen.go`. It comes from `api/openapi/Constellation.Events.openapi.yaml`, a copy of a file of the same release tag.
+- The generated email client is `clients/email/email.gen.go`. It comes from `api/openapi/Constellation.Email.openapi.yaml`, a copy of a file of the same release tag. The client does not have the operation that only an email provider calls.
 - Never change a generated file or the OpenAPI copy by hand. A change goes into `constellation-contracts` first.
 - CI runs `go generate ./... && git diff --exit-code` before the unit tests. A stale generated file fails the CI.
-- The linters skip files with the `Code generated` header. Only `clients/identity` can import the `oapi-codegen` runtime. A `depguard` rule enforces it.
+- The linters skip files with the `Code generated` header. Only `clients/identity`, `clients/events`, and `clients/email` can import the `oapi-codegen` runtime. A `depguard` rule enforces it.
 
 ## Executors and decorators
 

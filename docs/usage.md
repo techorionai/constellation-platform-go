@@ -43,6 +43,7 @@ go get github.com/techorionai/constellation-platform-go@vX.Y.Z
 | [`auth/clientcred`](#authclientcred) | Client credentials token source and token exchange with `private_key_jwt`. |
 | [`clients/identity`](#clientsidentity) | Generated identity client and manifest registry adapter. |
 | [`clients/events`](#clientsevents) | Generated events client and event type registry adapter. |
+| [`clients/email`](#clientsemail) | Generated email client and error map. |
 | [`mcpserver`](#mcpserver) | MCP server with scoped tools, link templates, and RFC 9728 metadata. |
 | [`manifest`](#manifest) | Publish the permission manifest of a service at startup. |
 | [`eventtypes`](#eventtypes) | Check and register the event types of a service at startup. |
@@ -2151,10 +2152,10 @@ Rules and limits:
 
 To update the generated client after a contracts release:
 
-1. Copy the file from the new tag: `curl -fsSL -o api/openapi/Constellation.Identity.openapi.yaml https://raw.githubusercontent.com/techorionai/constellation-contracts/vX.Y.Z/generated/openapi/Constellation.Identity.openapi.yaml`.
+1. Copy the 3 files from the new tag: `curl -fsSL -o api/openapi/Constellation.<Name>.openapi.yaml https://raw.githubusercontent.com/techorionai/constellation-contracts/vX.Y.Z/generated/openapi/Constellation.<Name>.openapi.yaml`. `<Name>` is `Identity`, `Events`, and `Email`.
 2. Write the tag in `api/openapi/CONTRACTS_VERSION`.
 3. Run `go generate ./...`, then `go test ./...`.
-4. Commit the OpenAPI file, the version file, and `clients/identity/identity.gen.go` together. CI runs `go generate ./... && git diff --exit-code` and fails if the generated file is not current.
+4. Commit the OpenAPI files, the version file, and the 3 generated files (`clients/identity/identity.gen.go`, `clients/events/events.gen.go`, and `clients/email/email.gen.go`) together. CI runs `go generate ./... && git diff --exit-code` and fails if the generated file is not current.
 
 ## manifest
 
@@ -2240,6 +2241,77 @@ Rules and limits:
 - The client does not follow redirects, because a redirect target must not get the token.
 - The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB, and a value out of range gives an error. A catalog page can be many MiB, so a catalog reader sets a larger limit or a small `pageSize`. A larger body gives the error `events.ErrResponseTooLarge`.
 - The update steps of the generated client are the same as for `clients/identity`. Copy both OpenAPI files of the new tag.
+
+## clients/email
+
+Purpose: the client of the email service API. It sends email and reads messages, templates, sender rules, and suppressions. It has 15 operations.
+
+Import path: `github.com/techorionai/constellation-platform-go/clients/email`
+
+Environment variables (nest `email.Config` with `envPrefix:"EMAIL__"`):
+
+| Field | Variable | Default | Rule |
+| ----- | -------- | ------- | ---- |
+| `URL` | `EMAIL__URL` | none | Required. The base URL of the email service. |
+| `Timeout` | `EMAIL__TIMEOUT` | `10s` | More than 0. A value of 0 or less is an error. |
+| `AllowInsecureHTTP` | `EMAIL__ALLOW_INSECURE_HTTP` | `false` | Optional. Allows the scheme `http` for `URL`. Use it only for local Compose and tests. Never set it in production. |
+
+Use a template send:
+
+```go
+c, err := email.New(cfg.Email, tokenSource, []string{"email:message:send"})
+var body email.SendMessageRequest
+err = body.FromTemplateSendRequest(email.TemplateSendRequest{
+    From:     "no-reply@example.com",
+    To:       []email.EmailAddress{"user@example.com"},
+    Template: email.TemplateReference{Key: "welcome", Variables: map[string]string{"name": "Ada"}},
+})
+key := "welcome-user-42"
+resp, err := c.MessagesSendWithResponse(ctx, &email.MessagesSendParams{IdempotencyKey: &key}, body)
+if err != nil {
+    err = email.RequestError(err)
+} else {
+    err = email.ResponseError(resp.HTTPResponse, resp.Body)
+}
+```
+
+A content send uses `FromContentSendRequest` with `email.ContentSendRequest{..., Content: email.MessageContent{Subject: "...", Text: "..."}}`.
+
+Errors: `New` returns an error for a missing or wrong `URL`, a `URL` with the scheme `http` when `AllowInsecureHTTP` is `false`, a nil token source, no scopes, a `Timeout` of 0 or less, and a `WithMaxResponseBytes` value out of range.
+
+The generated methods return no error for a 4xx or a 5xx result. `email.ResponseError(resp.HTTPResponse, resp.Body)` returns `nil` for a 2xx status. For other results it returns an `*email.Error` with `Status`, `Code` (the `code` of the problem document), and a sentinel error for `errors.Is`. `email.RequestError(err)` maps the error of a call. `email.RetryAfter(err)` returns the wait time.
+
+| Result | Error |
+| ------ | ----- |
+| 2xx | `nil` |
+| 400, 413 | `email.ErrInvalid` |
+| 401, 403 | `email.ErrDenied` |
+| 404 | `email.ErrNotFound` |
+| 409 `idempotency_request_in_progress` | `email.ErrIdempotencyInProgress`, with a wait time if `Retry-After` is present |
+| Other 409 | `email.ErrConflict` |
+| 422 `idempotency_key_reused` | `email.ErrIdempotencyKeyReused` |
+| 422 `sender_not_allowed` | `email.ErrSenderNotAllowed` |
+| 422 `template_not_found` | `email.ErrTemplateNotFound` |
+| 422 `template_variables_invalid` | `email.ErrTemplateVariablesInvalid` |
+| Other 422 | `email.ErrInvalid` |
+| 408, 429, 5xx | `email.ErrUnavailable`, with a wait time for a 429 or a 503 with `Retry-After` |
+| Other 4xx | `email.ErrRejected` |
+| Network error, `email.ErrResponseTooLarge`, `auth.ErrTokenUnavailable` | `email.ErrUnavailable`, with a wait time if the token source gives one |
+| OAuth error `invalid_client`, `invalid_scope`, or `unauthorized_client` from the token source | `email.ErrDenied` |
+| Other request error | `email.ErrUnavailable` |
+
+Rules and limits:
+
+- `email.gen.go` is generated by `oapi-codegen` from `api/openapi/Constellation.Email.openapi.yaml`. Do not change it by hand.
+- The caller needs the role `sender`. It has the scopes `email:message:send`, `email:message:read`, and `email:template:read`.
+- A principal reads only the messages of its own `app`. The email service deletes a message 24 hours after `sendAt`, so a read then gives 404 `message_not_found`.
+- A send needs an `Idempotency-Key` header for a safe retry. Use the same key and the same body for a retry. A different body with the same key gives `email.ErrIdempotencyKeyReused`.
+- The caller gives the scopes. The client asks for the audience `email`. The package imports the port `auth.TokenSource`, not the adapter `auth/clientcred`.
+- The client does not follow redirects, because a redirect target must not get the token.
+- The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB. A template has `text` and `html` of 1 MiB each, so a template reader sets a larger limit or a small `pageSize`. A larger body gives the error `email.ErrResponseTooLarge`.
+- The email provider is a setting of the email service and not of the caller. The client has no provider type, field, or name.
+- The client does not have the operation that an email provider calls to send delivery notifications. A service never calls it.
+- The update steps of the generated client are the same as for `clients/identity`. Copy the 3 OpenAPI files of the new tag.
 
 ## eventtypes
 

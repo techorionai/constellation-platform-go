@@ -84,6 +84,8 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
               desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
+              desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/introspect
@@ -107,6 +109,8 @@ linters:
             - pkg: github.com/techorionai/constellation-platform-go/clients/identity
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
               desc: An adapter must not import another adapter.
@@ -132,6 +136,8 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
               desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
+              desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/introspect
@@ -156,6 +162,8 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
               desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
+              desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/introspect
@@ -177,6 +185,8 @@ linters:
             - pkg: github.com/techorionai/constellation-platform-go/clients/identity
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
               desc: An adapter must not import another adapter.
@@ -209,6 +219,8 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
               desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
+              desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/introspect
@@ -239,6 +251,8 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
               desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
+              desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/introspect
@@ -266,6 +280,8 @@ linters:
             - pkg: github.com/techorionai/constellation-platform-go/clients/identity
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/migrate/postgres
               desc: An adapter must not import another adapter.
@@ -295,6 +311,8 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
               desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
+              desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/migrate/postgres
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/health/postgres
@@ -320,6 +338,8 @@ linters:
             - pkg: github.com/techorionai/constellation-platform-go/clients/identity
               desc: An adapter must not import another adapter. Send the literal value of the hint.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
+              desc: An adapter must not import another adapter. Send the literal value of the hint.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
               desc: An adapter must not import another adapter. Send the literal value of the hint.
             - pkg: github.com/techorionai/constellation-platform-go/auth/clientcred
               desc: An adapter must not import another adapter. Use the port auth.ClientAssertion.
@@ -369,6 +389,8 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
               desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
+              desc: An adapter must not import another adapter.
         adapter-clients-events:
           files:
             - "**/clients/events/*.go"
@@ -397,6 +419,38 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/identity
               desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
+              desc: An adapter must not import another adapter.
+        adapter-clients-email:
+          files:
+            - "**/clients/email/*.go"
+          deny:
+            - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/auth/introspect
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/auth/clientcred
+              desc: An adapter must not import another adapter. Use the port auth.TokenSource.
+            - pkg: github.com/techorionai/constellation-platform-go/migrate/postgres
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/health/postgres
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/health/valkey
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/cache/valkey
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/transaction/postgres
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/secrets/postgres
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/retention/postgres
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/audit/postgres
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/identity
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/events
+              desc: An adapter must not import another adapter.
         adapter-outbox-postgres:
           files:
             - "**/outbox/postgres/*.go"
@@ -407,6 +461,8 @@ linters:
             - pkg: github.com/techorionai/constellation-platform-go/clients/identity
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
+              desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
               desc: An adapter must not import another adapter.
@@ -441,6 +497,8 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
               desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
+              desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/introspect
@@ -474,6 +532,8 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/clients/events
               desc: An adapter must not import another adapter.
+            - pkg: github.com/techorionai/constellation-platform-go/clients/email
+              desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/jwt
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/auth/introspect
@@ -496,12 +556,13 @@ linters:
               desc: An adapter must not import another adapter.
             - pkg: github.com/techorionai/constellation-platform-go/outbox/postgres
               desc: An adapter must not import another adapter.
-        # Only clients/identity and clients/events import the runtime packages of oapi-codegen.
+        # Only clients/identity, clients/events, and clients/email import the runtime packages of oapi-codegen.
         oapi-runtime-only-in-clients:
           files:
             - "$all"
             - "!**/clients/identity/*.go"
             - "!**/clients/events/*.go"
+            - "!**/clients/email/*.go"
           deny:
             - pkg: github.com/oapi-codegen
               desc: Only a generated client package can import the oapi-codegen runtime.
