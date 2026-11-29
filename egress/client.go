@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -85,6 +87,19 @@ func redact(err error) error {
 // with the policy, after DNS resolution. It follows no redirect and uses no
 // proxy. It makes no trace span.
 func NewClient(p Policy, o Options) *Client {
+	return newClient(p, o, defaultLookup)
+}
+
+// lookupFunc resolves a host name to IP addresses. The network is `ip`, `ip4`,
+// or `ip6`.
+type lookupFunc func(ctx context.Context, network, host string) ([]netip.Addr, error)
+
+func defaultLookup(ctx context.Context, network, host string) ([]netip.Addr, error) {
+	return net.DefaultResolver.LookupNetIP(ctx, network, host)
+}
+
+// newClient makes the client with a lookup function. Tests set the function.
+func newClient(p Policy, o Options, lookup lookupFunc) *Client {
 	mp := o.MeterProvider
 	if mp == nil {
 		mp = otel.GetMeterProvider()
@@ -94,8 +109,9 @@ func NewClient(p Policy, o Options) *Client {
 		metric.WithUnit("{connection}"),
 		metric.WithDescription("Connections that the egress policy refused."),
 	)
+	dialTimeout := orDur(o.DialTimeout, DefaultDialTimeout)
 	dialer := &net.Dialer{
-		Timeout: orDur(o.DialTimeout, DefaultDialTimeout),
+		Timeout: dialTimeout,
 		ControlContext: func(ctx context.Context, _, address string, _ syscall.RawConn) error {
 			ap, err := netip.ParseAddrPort(address)
 			if err != nil {
@@ -110,13 +126,20 @@ func NewClient(p Policy, o Options) *Client {
 			return nil
 		},
 	}
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		return dialChecked(ctx, dialer, p, lookup, network, address, dialTimeout, func(c context.Context, reason string) {
+			if refused != nil {
+				refused.Add(c, 1, metric.WithAttributes(attribute.String("reason", reason)))
+			}
+		})
+	}
 	maxIdle := o.MaxIdleConns
 	if maxIdle <= 0 {
 		maxIdle = DefaultMaxIdleConns
 	}
 	tr := &http.Transport{
 		Proxy:                 nil,
-		DialContext:           dialer.DialContext,
+		DialContext:           dial,
 		TLSClientConfig:       &tls.Config{MinVersion: tls.VersionTLS12},
 		TLSHandshakeTimeout:   orDur(o.TLSHandshakeTimeout, DefaultTLSHandshakeTimeout),
 		ResponseHeaderTimeout: orDur(o.ResponseHeaderTimeout, DefaultResponseHeaderTimeout),
@@ -131,6 +154,92 @@ func NewClient(p Policy, o Options) *Client {
 			return http.ErrUseLastResponse
 		},
 	}}
+}
+
+// dialChecked resolves the host one time, refuses unspecified addresses and
+// numeric hosts, and dials only the checked IP addresses. On some systems, Go
+// changes a dial to an unspecified address into a dial to a loopback address
+// before the ControlContext check runs, so the check must come before the dial.
+func dialChecked(
+	ctx context.Context, dialer *net.Dialer, p Policy, lookup lookupFunc, network, address string,
+	timeout time.Duration, countRefused func(context.Context, string),
+) (net.Conn, error) {
+	opErr := func(err error) error { return &net.OpError{Op: "dial", Net: network, Err: err} }
+	refuse := func(reason string) (net.Conn, error) {
+		countRefused(ctx, reason)
+		return nil, opErr(ErrAddressRefused)
+	}
+	host, portText, err := net.SplitHostPort(address)
+	if err != nil {
+		return nil, opErr(err)
+	}
+	port, err := strconv.ParseUint(portText, 10, 16)
+	if err != nil {
+		return nil, opErr(&net.AddrError{Err: "invalid port", Addr: address})
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	var ips []netip.Addr
+	if ip, perr := netip.ParseAddr(host); perr == nil {
+		ips = []netip.Addr{ip}
+	} else {
+		if numericHost(strings.TrimRight(strings.ToLower(host), ".")) {
+			return refuse(reasonAlways)
+		}
+		lookupNet := "ip"
+		switch network {
+		case "tcp4":
+			lookupNet = "ip4"
+		case "tcp6":
+			lookupNet = "ip6"
+		}
+		ips, err = lookup(ctx, lookupNet, host)
+		if err != nil {
+			return nil, opErr(err)
+		}
+		if len(ips) == 0 {
+			return nil, opErr(&net.DNSError{Err: "no such host", Name: host, IsNotFound: true})
+		}
+	}
+	// Check the policy one time for the connection, so a name with several
+	// refused addresses counts one refusal.
+	var allowed []netip.Addr
+	firstReason := ""
+	for _, ip := range ips {
+		if isUnspecified(ip) {
+			return refuse(reasonAlways)
+		}
+		if reason := p.check(ip); reason != "" {
+			if firstReason == "" {
+				firstReason = reason
+			}
+			continue
+		}
+		allowed = append(allowed, ip)
+	}
+	if len(allowed) == 0 {
+		return refuse(firstReason)
+	}
+	// Each dial gets an equal share of the time that is left, so an address that
+	// hangs does not use all the time of the next addresses.
+	deadline, _ := ctx.Deadline()
+	var first error
+	for i, ip := range allowed {
+		share := time.Until(deadline) / time.Duration(len(allowed)-i)
+		dctx, dcancel := context.WithTimeout(ctx, share)
+		conn, derr := dialer.DialContext(dctx, network, netip.AddrPortFrom(ip.Unmap(), uint16(port)).String())
+		dcancel()
+		if derr == nil {
+			return conn, nil
+		}
+		if first == nil {
+			first = derr
+		}
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	return nil, first
 }
 
 // Drain reads at most 64 KiB of the body of a response and closes it, so the

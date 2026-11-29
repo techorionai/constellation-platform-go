@@ -122,3 +122,19 @@ func (p Policy) Check(addr netip.Addr) error {
 	}
 	return nil
 }
+
+// isUnspecified reports whether the address is in 0.0.0.0/8, or in ::/96 and
+// is not ::1, after normalization. Go can change a dial to such an address
+// into a dial to a loopback address.
+func isUnspecified(a netip.Addr) bool {
+	a = normalize(a)
+	if a == netip.IPv6Loopback() {
+		return false
+	}
+	return zeroNet4.Contains(a) || zeroNet6.Contains(a)
+}
+
+var (
+	zeroNet4 = netip.MustParsePrefix("0.0.0.0/8")
+	zeroNet6 = netip.MustParsePrefix("::/96")
+)

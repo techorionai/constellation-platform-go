@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"cel.dev/cel-go/cel"
 )
@@ -16,8 +17,10 @@ const (
 	DefaultMaxExpressionBytes = 4096
 	DefaultMaxRecursion       = 32
 	DefaultCostLimit          = 10000
-	maxMessageChars           = 512
-	interruptFrequency        = 100
+	// DefaultEvalTimeout is the default time limit of one Eval.
+	DefaultEvalTimeout = 100 * time.Millisecond
+	maxMessageChars    = 512
+	interruptFrequency = 100
 )
 
 // Limits are the limits of Compile and Eval. A zero field gives the default.
@@ -28,6 +31,10 @@ type Limits struct {
 	MaxRecursion int
 	// CostLimit is the run-time cost limit of one Eval.
 	CostLimit uint64
+	// EvalTimeout is the time limit of one Eval. A value of 0 or less gives
+	// DefaultEvalTimeout (100 ms). The limit is the shorter of this value and
+	// the deadline of the context of the caller.
+	EvalTimeout time.Duration
 }
 
 // Var is a variable of the environment.
@@ -80,7 +87,8 @@ func compileErr(format string, args ...any) *CompileError {
 
 // Program is a compiled expression. It is safe for concurrent use.
 type Program struct {
-	prg cel.Program
+	prg     cel.Program
+	timeout time.Duration
 }
 
 // Compile parses and type-checks an expression. The result type must be bool
@@ -97,6 +105,9 @@ func Compile(env *Env, expr string, l Limits) (*Program, error) {
 	}
 	if l.CostLimit == 0 {
 		l.CostLimit = DefaultCostLimit
+	}
+	if l.EvalTimeout <= 0 {
+		l.EvalTimeout = DefaultEvalTimeout
 	}
 	if len(expr) > l.MaxExpressionBytes {
 		return nil, compileErr("expression is larger than %d bytes", l.MaxExpressionBytes)
@@ -116,13 +127,15 @@ func Compile(env *Env, expr string, l Limits) (*Program, error) {
 	if err != nil {
 		return nil, compileErr("%s", err.Error())
 	}
-	return &Program{prg: prg}, nil
+	return &Program{prg: prg, timeout: l.EvalTimeout}, nil
 }
 
 // Eval runs the program with the variables. It returns an error if the cost
-// limit is reached, ctx ends, the expression reads a key that does not exist,
-// or the result is not bool.
+// limit is reached, the time limit of Limits.EvalTimeout ends, ctx ends, the
+// expression reads a key that does not exist, or the result is not bool.
 func (p *Program) Eval(ctx context.Context, vars map[string]any) (bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, p.timeout)
+	defer cancel()
 	val, _, err := p.prg.ContextEval(ctx, vars)
 	if err != nil {
 		return false, fmt.Errorf("celexpr: eval: %w", err)

@@ -37,6 +37,14 @@ func CheckURL(raw string, p Policy, allowHTTP bool) (*url.URL, error) {
 		return nil, ErrInvalidURL
 	}
 	host := strings.TrimRight(strings.ToLower(u.Hostname()), ".")
+	// A host is an ASCII DNS name or a canonical IP literal. A host with other
+	// characters, for example the IDNA dot U+3002, gets changed to ASCII at
+	// connect time, so refuse it here.
+	for i := 0; i < len(host); i++ {
+		if host[i] >= 0x80 {
+			return nil, ErrInvalidURL
+		}
+	}
 	if host == "" {
 		return nil, ErrInvalidURL
 	}

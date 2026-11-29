@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/techorionai/constellation-platform-go/celexpr"
 )
@@ -142,5 +143,73 @@ func TestU25EvalErrors(t *testing.T) {
 	}
 	if _, err := q.Eval(context.Background(), event(map[string]any{})); err == nil {
 		t.Error("missing key: want error")
+	}
+}
+
+func bigItems() map[string]any {
+	items := make([]any, 3000)
+	for i := range items {
+		items[i] = int64(i)
+	}
+	return map[string]any{"event": map[string]any{"items": items}}
+}
+
+const bigExpr = `event.items.all(i, event.items.all(j, i >= 0))`
+
+// U13
+func TestU13EvalTimeoutDefault(t *testing.T) {
+	for name, tc := range map[string]struct {
+		in   time.Duration
+		want time.Duration
+	}{
+		"zero":     {0, 100 * time.Millisecond},
+		"negative": {-1, 100 * time.Millisecond},
+		"set":      {250 * time.Millisecond, 250 * time.Millisecond},
+	} {
+		p, err := celexpr.Compile(env(t), `true`, celexpr.Limits{EvalTimeout: tc.in})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := p.EvalTimeout(); got != tc.want {
+			t.Errorf("%s: got %v want %v", name, got, tc.want)
+		}
+	}
+}
+
+// U14
+func TestU14EvalTimeout(t *testing.T) {
+	p, err := celexpr.Compile(env(t), bigExpr, celexpr.Limits{CostLimit: 1 << 40, EvalTimeout: 10 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = p.Eval(context.Background(), bigItems())
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("got %v want DeadlineExceeded", err)
+	}
+}
+
+// U15
+func TestU15CallerDeadline(t *testing.T) {
+	p, err := celexpr.Compile(env(t), bigExpr, celexpr.Limits{CostLimit: 1 << 40})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Millisecond)
+	defer cancel()
+	_, err = p.Eval(ctx, bigItems())
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("got %v want DeadlineExceeded", err)
+	}
+}
+
+// U16
+func TestU16SmallExpressionDefaultLimit(t *testing.T) {
+	p, err := celexpr.Compile(env(t), `event.data.x > 1`, celexpr.Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p.Eval(context.Background(), event(map[string]any{"x": int64(2)}))
+	if err != nil || !got {
+		t.Fatalf("got %v %v", got, err)
 	}
 }
