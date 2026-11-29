@@ -58,13 +58,24 @@ func walkSchema(root, s *jsonschema.Schema, t reflect.Type, loc string, seen map
 
 	switch t.Kind() {
 	case reflect.Struct:
-		if decodesItself(t) || (s.Type != "object" && len(s.Properties) == 0) {
+		if decodesItself(t) {
 			return nil
+		}
+		// Fail closed: the key check reads only a schema with the type object.
+		// A schema with no type, or with another type, can still apply a
+		// referenced object schema to the keys, so it is refused.
+		if !isObjectSchema(s) {
+			return fmt.Errorf("at %s: the schema for the struct %s must have the type object", loc, t)
 		}
 		return walkStruct(root, s, t, loc, seen, depth)
 	case reflect.Slice, reflect.Array:
 		if t.Kind() == reflect.Slice && t.Elem().Kind() == reflect.Uint8 {
 			return nil // []byte is a string.
+		}
+		if _, ok := structBelow(t); ok {
+			if kw := composeKeyword(s); kw != "" {
+				return fmt.Errorf("at %s: the keyword %s is not allowed for the type %s", loc, kw, t)
+			}
 		}
 		// Each schema that can describe an item of the array.
 		items := []*jsonschema.Schema{s.Items, s.AdditionalItems, s.UnevaluatedItems, s.Contains}
@@ -76,6 +87,11 @@ func walkSchema(root, s *jsonschema.Schema, t reflect.Type, loc string, seen map
 			}
 		}
 	case reflect.Map:
+		if _, ok := structBelow(t); ok {
+			if kw := composeKeyword(s); kw != "" {
+				return fmt.Errorf("at %s: the keyword %s is not allowed for the type %s", loc, kw, t)
+			}
+		}
 		if s.AdditionalProperties != nil && s.AdditionalProperties.Not == nil {
 			return walkSchema(root, s.AdditionalProperties, t.Elem(), loc+"/additionalProperties", seen, depth+1)
 		}
@@ -211,8 +227,76 @@ func walkStruct(root, s *jsonschema.Schema, t reflect.Type, loc string, seen map
 	return nil
 }
 
+// isObjectSchema reports whether the schema has the type object. The types
+// object and null together are also allowed, for a pointer.
+func isObjectSchema(s *jsonschema.Schema) bool {
+	if s.Type != "" {
+		return s.Type == "object"
+	}
+	object := false
+	for _, ty := range s.Types {
+		switch ty {
+		case "object":
+			object = true
+		case "null":
+		default:
+			return false
+		}
+	}
+	return object
+}
+
+// structBelow reports whether a type is a struct, or a slice, array, or map
+// that has a struct at any depth, after pointers.
+func structBelow(t reflect.Type) (reflect.Type, bool) {
+	for range maxRefDepth {
+		switch t.Kind() {
+		case reflect.Pointer:
+			t = t.Elem()
+		case reflect.Slice, reflect.Array, reflect.Map:
+			if t.Kind() == reflect.Slice && t.Elem().Kind() == reflect.Uint8 {
+				return nil, false
+			}
+			t = t.Elem()
+		case reflect.Struct:
+			return t, true
+		default:
+			return nil, false
+		}
+	}
+	return nil, false
+}
+
+// composeKeyword returns the name of a keyword that applies another schema to
+// the same value, for example allOf or $dynamicRef. The key check does not
+// follow these keywords.
+func composeKeyword(s *jsonschema.Schema) string {
+	switch {
+	case s.DynamicRef != "":
+		return "$dynamicRef"
+	case len(s.AllOf) > 0:
+		return "allOf"
+	case len(s.AnyOf) > 0:
+		return "anyOf"
+	case len(s.OneOf) > 0:
+		return "oneOf"
+	case s.Not != nil:
+		return "not"
+	case s.If != nil:
+		return "if"
+	case s.Then != nil:
+		return "then"
+	case s.Else != nil:
+		return "else"
+	}
+	return ""
+}
+
 // openKeyword returns the name of a keyword that can accept or move keys.
 func openKeyword(s *jsonschema.Schema) string {
+	if kw := composeKeyword(s); kw != "" {
+		return kw
+	}
 	switch {
 	case len(s.PatternProperties) > 0:
 		return "patternProperties"
