@@ -133,3 +133,32 @@ func TestU21ForgetWithoutInactiveCache(t *testing.T) {
 		}
 	}
 }
+
+// R1: a token that is in frequent use keeps its index item. Forget removes the
+// result of a hot token, and Verify refuses the token.
+func TestR1ForgetHotToken(t *testing.T) {
+	f := newFixture(t, setup{})
+	withJTI(f)
+	ctx := t.Context()
+	if _, err := f.v.Verify(ctx, token(1)); err != nil {
+		t.Fatal(err)
+	}
+	for i := 2; i <= 101; i++ { // CacheSize is 100.
+		if _, err := f.v.Verify(ctx, token(1)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.v.Verify(ctx, token(i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	calls := f.httpCalls()
+	if !f.v.Forget("id-1") {
+		t.Fatal("Forget of a hot token returned false")
+	}
+	if _, err := f.v.Verify(ctx, token(1)); !errors.Is(err, auth.ErrInvalidToken) {
+		t.Fatalf("after Forget: err %v", err)
+	}
+	if f.httpCalls() != calls+1 {
+		t.Errorf("calls = %d, want %d", f.httpCalls(), calls+1)
+	}
+}

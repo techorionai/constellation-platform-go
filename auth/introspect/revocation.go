@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -133,7 +134,7 @@ type RevocationListener struct {
 	clock func() time.Time
 
 	logMu   sync.Mutex
-	lastLog time.Time
+	lastLog map[string]time.Time
 }
 
 // NewRevocationListener makes a listener for the verifier. The client needs the
@@ -191,7 +192,7 @@ func (l *RevocationListener) Run(ctx context.Context) error {
 	wait := l.cfg.PollInterval
 	fail := func(err error) error {
 		l.count(ctx, revPollError)
-		l.warnLimited("auth/introspect: cannot read the identity stream, the listener tries again", err)
+		l.warnLimited("poll", "auth/introspect: cannot read the identity stream, the listener tries again", err)
 		if serr := l.sleep(ctx, wait); serr != nil {
 			return serr
 		}
@@ -240,10 +241,11 @@ func (l *RevocationListener) handle(ctx context.Context, last string, entries []
 	ctx, span := l.tracer.Start(ctx, "auth.introspect.revocation.poll",
 		trace.WithAttributes(attribute.Int("entries", len(entries))))
 	defer span.End()
-	// Valkey can trim the stream. If the first entry of the stream is also the
-	// first entry of this poll, the entries after the last ID can be lost.
-	if last != firstID {
-		if first, err := l.reader.first(ctx); err == nil && first != "" && first == entries[0].ID {
+	// Valkey can trim the stream. If the first entry of the stream is newer than
+	// the last ID that the listener read, the entries between them can be lost.
+	// The check makes one extra call, so it runs one time each minute at most.
+	if last != firstID && l.allowLog("lost") {
+		if first, err := l.reader.first(ctx); err == nil && first != "" && idAfter(first, last) {
 			l.logger.WarnContext(ctx, "auth/introspect: the identity stream can have lost entries, the cache TTL bounds the delay of a revoke")
 		}
 	}
@@ -295,18 +297,50 @@ func (l *RevocationListener) count(ctx context.Context, outcome string) {
 	l.revocations.Add(ctx, 1, metric.WithAttributes(attribute.String("outcome", outcome)))
 }
 
-// warnLimited writes one warning each minute. The log has the error text of the
-// Valkey client. It has no token ID.
-func (l *RevocationListener) warnLimited(msg string, err error) {
+// allowLog tells if a log of the kind is due. It allows one log each minute for
+// each kind.
+func (l *RevocationListener) allowLog(kind string) bool {
 	now := l.clock()
 	l.logMu.Lock()
-	if !l.lastLog.IsZero() && now.Sub(l.lastLog) < logInterval {
-		l.logMu.Unlock()
+	defer l.logMu.Unlock()
+	if last, ok := l.lastLog[kind]; ok && now.Sub(last) < logInterval {
+		return false
+	}
+	if l.lastLog == nil {
+		l.lastLog = map[string]time.Time{}
+	}
+	l.lastLog[kind] = now
+	return true
+}
+
+// warnLimited writes one warning each minute for each kind. The log has the
+// error text of the Valkey client. It has no token ID.
+func (l *RevocationListener) warnLimited(kind, msg string, err error) {
+	if !l.allowLog(kind) {
 		return
 	}
-	l.lastLog = now
-	l.logMu.Unlock()
 	l.logger.Warn(msg, slog.Any("error", err))
+}
+
+// idAfter tells if the stream ID a is greater than the stream ID b. An ID that
+// is not valid gives false.
+func idAfter(a, b string) bool {
+	am, as, ok1 := splitID(a)
+	bm, bs, ok2 := splitID(b)
+	if !ok1 || !ok2 {
+		return false
+	}
+	return am > bm || (am == bm && as > bs)
+}
+
+func splitID(id string) (ms, seq uint64, ok bool) {
+	m, q, found := strings.Cut(id, "-")
+	if !found {
+		return 0, 0, false
+	}
+	ms, err1 := strconv.ParseUint(m, 10, 64)
+	seq, err2 := strconv.ParseUint(q, 10, 64)
+	return ms, seq, err1 == nil && err2 == nil
 }
 
 // valkeyReader reads the stream with a Valkey client.

@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/google/jsonschema-go/jsonschema"
 )
@@ -35,7 +36,7 @@ func checkArguments(rs *jsonschema.Resolved, args json.RawMessage) (json.RawMess
 		return nil, []FieldError{{Field: "", Code: "invalid", Message: "the arguments are not valid"}}
 	}
 	if err := rs.Validate(inst); err != nil {
-		fields := fieldErrors(rs.Schema(), inst, "")
+		fields := fieldErrors(rs.Schema(), rs.Schema(), inst, "")
 		if len(fields) == 0 {
 			fields = []FieldError{{Field: "", Code: errorCode(err), Message: errorMessage(err)}}
 		}
@@ -97,7 +98,7 @@ func mergeDefaults(raw json.RawMessage, inst any) (json.RawMessage, error) {
 // fieldErrors finds the bad values one level at a time. For an object schema it
 // reports each missing required property and each bad property value. It
 // returns nothing for a value that it cannot split further.
-func fieldErrors(s *jsonschema.Schema, v any, ptr string) []FieldError {
+func fieldErrors(root, s *jsonschema.Schema, v any, ptr string) []FieldError {
 	obj, isObj := v.(map[string]any)
 	if !isObj || s == nil || (len(s.Properties) == 0 && len(s.Required) == 0) {
 		return nil
@@ -122,6 +123,13 @@ func fieldErrors(s *jsonschema.Schema, v any, ptr string) []FieldError {
 			}
 			continue
 		}
+		// A schema with a $ref cannot resolve alone: a reference like "#" then
+		// points to this schema and not to the root, and the check never ends.
+		// The root check found the error, and the caller reports it at a higher
+		// level.
+		if containsRef(deref(root, sub)) {
+			continue
+		}
 		rs, err := sub.Resolve(nil)
 		if err != nil {
 			continue
@@ -130,7 +138,7 @@ func fieldErrors(s *jsonschema.Schema, v any, ptr string) []FieldError {
 		if verr == nil {
 			continue
 		}
-		if nested := fieldErrors(sub, obj[name], child); len(nested) > 0 {
+		if nested := fieldErrors(root, sub, obj[name], child); len(nested) > 0 {
 			out = append(out, nested...)
 			continue
 		}
@@ -163,6 +171,8 @@ func escapePointer(s string) string {
 const (
 	codeUnknownField    = "unknown_field"
 	codeDuplicateField  = "duplicate_field"
+	codeTooDeep         = "too_deep"
+	messageTooDeep      = "the value is nested too deep"
 	messageUnknownField = "the schema does not name this key"
 )
 
@@ -228,21 +238,27 @@ func deref(root, s *jsonschema.Schema) *jsonschema.Schema {
 		if s == nil || s.Ref == "" {
 			return s
 		}
-		var next *jsonschema.Schema
-		switch ref := s.Ref; {
-		case ref == "#":
-			next = root
-		case strings.HasPrefix(ref, "#/$defs/"):
-			next = root.Defs[unescapePointer(strings.TrimPrefix(ref, "#/$defs/"))]
-		case strings.HasPrefix(ref, "#/definitions/"):
-			next = root.Definitions[unescapePointer(strings.TrimPrefix(ref, "#/definitions/"))]
-		}
+		next := refTarget(root, s.Ref)
 		if next == nil {
 			return s
 		}
 		s = next
 	}
 	return s
+}
+
+// refTarget returns the schema that a local $ref names. It returns nil for each
+// other form.
+func refTarget(root *jsonschema.Schema, ref string) *jsonschema.Schema {
+	switch {
+	case ref == "#":
+		return root
+	case strings.HasPrefix(ref, "#/$defs/"):
+		return root.Defs[unescapePointer(strings.TrimPrefix(ref, "#/$defs/"))]
+	case strings.HasPrefix(ref, "#/definitions/"):
+		return root.Definitions[unescapePointer(strings.TrimPrefix(ref, "#/definitions/"))]
+	}
+	return nil
 }
 
 func unescapePointer(s string) string {
@@ -253,8 +269,17 @@ func unescapePointer(s string) string {
 // unknownKeys adds one field error for each key of an object that the object
 // schema does not name. It checks each level that the schema describes.
 func unknownKeys(root, s *jsonschema.Schema, v any, ptr string, out []FieldError, depth int) []FieldError {
+	if depth > maxRefDepth {
+		// A value this deep is not checked. The call is refused, so a deep key
+		// cannot skip the check.
+		switch v.(type) {
+		case map[string]any, []any:
+			return append(out, FieldError{Field: ptr, Code: codeTooDeep, Message: messageTooDeep})
+		}
+		return out
+	}
 	s = deref(root, s)
-	if s == nil || depth > maxRefDepth {
+	if s == nil {
 		return out
 	}
 	switch val := v.(type) {
@@ -300,11 +325,23 @@ func unknownKeys(root, s *jsonschema.Schema, v any, ptr string, out []FieldError
 	return out
 }
 
+// patternCache holds the compiled patternProperties patterns. The patterns come
+// from the tool schemas, so the number is small. A nil value is a pattern that
+// does not compile.
+var patternCache sync.Map // string -> *regexp.Regexp
+
 // matchesPattern reports whether a key matches a patternProperties pattern of
 // the schema. A pattern that does not compile does not match.
 func matchesPattern(s *jsonschema.Schema, key string) bool {
 	for pat := range s.PatternProperties {
-		if re, err := regexp.Compile(pat); err == nil && re.MatchString(key) {
+		var re *regexp.Regexp
+		if c, ok := patternCache.Load(pat); ok {
+			re, _ = c.(*regexp.Regexp)
+		} else {
+			re, _ = regexp.Compile(pat)
+			patternCache.Store(pat, re)
+		}
+		if re != nil && re.MatchString(key) {
 			return true
 		}
 	}

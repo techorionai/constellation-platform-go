@@ -196,6 +196,9 @@ type activeEntry struct {
 	// jti is the token ID of the response. It is empty when the identity service
 	// sends no jti.
 	jti string
+	// expiresAt is the end of the entry. A cache hit uses it to restore the jti
+	// index item.
+	expiresAt time.Time
 }
 
 // revokedSize is the number of token IDs that the revoked set holds. The size
@@ -329,8 +332,12 @@ func (v *Verifier) Verify(ctx context.Context, token string) (auth.Principal, er
 	key := hex.EncodeToString(sum[:])
 	now := v.clock()
 	if e, ok := v.active.Get(key, now); ok {
-		v.count(ctx, outcomeCachedActive)
-		return clonePrincipal(e.principal), nil
+		if v.useCached(key, e, now) {
+			v.count(ctx, outcomeCachedActive)
+			return clonePrincipal(e.principal), nil
+		}
+		v.count(ctx, outcomeInactive)
+		return auth.Principal{}, fmt.Errorf("auth/introspect: token is not active: %w", auth.ErrInvalidToken)
 	}
 	if v.inactive != nil {
 		if _, ok := v.inactive.Get(key, now); ok {
@@ -346,7 +353,10 @@ func (v *Verifier) Verify(ctx context.Context, token string) (auth.Principal, er
 	ch := v.flight.DoChan(key, func() (any, error) {
 		// A call that ran before this one can have filled the cache.
 		if e, ok := v.active.Get(key, v.clock()); ok {
-			return result{principal: e.principal}, nil
+			if v.useCached(key, e, v.clock()) {
+				return result{principal: e.principal}, nil
+			}
+			return result{err: fmt.Errorf("auth/introspect: token is not active: %w", auth.ErrInvalidToken)}, nil
 		}
 		if v.inactive != nil {
 			if _, ok := v.inactive.Get(key, v.clock()); ok {
@@ -560,7 +570,7 @@ func (v *Verifier) request(ctx context.Context, key, token string) (auth.Princip
 	}
 	ttl := min(v.cfg.CacheTTL, exp.Sub(now))
 	expiresAt := now.Add(ttl)
-	v.active.Set(key, activeEntry{principal: clonePrincipal(p), jti: ir.JTI}, expiresAt)
+	v.active.Set(key, activeEntry{principal: clonePrincipal(p), jti: ir.JTI, expiresAt: expiresAt}, expiresAt)
 	if ir.JTI != "" {
 		v.byJTI.Set(ir.JTI, key, expiresAt)
 		// A Forget between the check and the Set must not leave the entry.
@@ -571,6 +581,24 @@ func (v *Verifier) request(ctx context.Context, key, token string) (auth.Princip
 		}
 	}
 	return p, outcomeActive, nil
+}
+
+// useCached checks a cache hit. A token ID in the revoked set removes the
+// entry, so a lost index item cannot keep a revoked token valid. For a valid
+// hit, it also refreshes the jti index item, or restores it after an eviction.
+func (v *Verifier) useCached(key string, e activeEntry, now time.Time) bool {
+	if e.jti == "" {
+		return true
+	}
+	if v.isRevoked(e.jti, now) {
+		v.active.Delete(key)
+		v.byJTI.Delete(e.jti)
+		return false
+	}
+	if k, ok := v.byJTI.Get(e.jti, now); !ok || k != key {
+		v.byJTI.Set(e.jti, key, e.expiresAt)
+	}
+	return true
 }
 
 func (v *Verifier) isRevoked(tokenID string, now time.Time) bool {

@@ -20,6 +20,9 @@ import (
 //
 // The error text starts with "at <location>:" and the caller adds the prefix.
 func checkSchemaFields(root *jsonschema.Schema, t reflect.Type) error {
+	if err := checkRefCycles(root); err != nil {
+		return err
+	}
 	return walkSchema(root, root, t, "#", map[schemaType]bool{}, 0)
 }
 
@@ -29,12 +32,23 @@ type schemaType struct {
 }
 
 func walkSchema(root, s *jsonschema.Schema, t reflect.Type, loc string, seen map[schemaType]bool, depth int) error {
-	s = deref(root, s)
-	if s == nil || t == nil || depth > maxRefDepth {
+	if s == nil || t == nil {
 		return nil
 	}
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
+	}
+	switch t.Kind() {
+	case reflect.Struct, reflect.Slice, reflect.Array, reflect.Map:
+	default:
+		return nil
+	}
+	if depth > maxRefDepth {
+		return fmt.Errorf("at %s: the schema is nested more than %d levels", loc, maxRefDepth)
+	}
+	s, err := derefStrict(root, s, loc)
+	if err != nil {
+		return err
 	}
 	key := schemaType{s, t}
 	if seen[key] {
@@ -52,13 +66,123 @@ func walkSchema(root, s *jsonschema.Schema, t reflect.Type, loc string, seen map
 		if t.Kind() == reflect.Slice && t.Elem().Kind() == reflect.Uint8 {
 			return nil // []byte is a string.
 		}
-		return walkSchema(root, s.Items, t.Elem(), loc+"/items", seen, depth+1)
+		// Each schema that can describe an item of the array.
+		items := []*jsonschema.Schema{s.Items, s.AdditionalItems, s.UnevaluatedItems, s.Contains}
+		items = append(items, s.PrefixItems...)
+		items = append(items, s.ItemsArray...)
+		for i, it := range items {
+			if err := walkSchema(root, it, t.Elem(), fmt.Sprintf("%s/items[%d]", loc, i), seen, depth+1); err != nil {
+				return err
+			}
+		}
 	case reflect.Map:
 		if s.AdditionalProperties != nil && s.AdditionalProperties.Not == nil {
 			return walkSchema(root, s.AdditionalProperties, t.Elem(), loc+"/additionalProperties", seen, depth+1)
 		}
 	}
 	return nil
+}
+
+// derefStrict follows the $ref chain of a schema like deref. It returns an error
+// if a $ref has no target that deref can find, for example a JSON pointer or an
+// $anchor, if the chain has a cycle, or if a schema has keywords for objects or
+// arrays next to its $ref. The key check cannot follow these forms, so the
+// schema would skip the key check.
+func derefStrict(root, s *jsonschema.Schema, loc string) (*jsonschema.Schema, error) {
+	seen := map[*jsonschema.Schema]bool{}
+	for s != nil && s.Ref != "" {
+		if seen[s] {
+			return nil, fmt.Errorf("at %s: the $ref %q is a cycle", loc, s.Ref)
+		}
+		seen[s] = true
+		if kw := refSibling(s); kw != "" {
+			return nil, fmt.Errorf("at %s: the keyword %s is not allowed next to $ref %q", loc, kw, s.Ref)
+		}
+		next := refTarget(root, s.Ref)
+		if next == nil {
+			return nil, fmt.Errorf("at %s: the $ref %q is not supported, use #, #/$defs/<name>, or #/definitions/<name>", loc, s.Ref)
+		}
+		s = next
+	}
+	return s, nil
+}
+
+// refSibling returns the name of a keyword next to $ref that describes the keys
+// of an object or the items of an array.
+func refSibling(s *jsonschema.Schema) string {
+	switch {
+	case len(s.Properties) > 0:
+		return "properties"
+	case s.AdditionalProperties != nil:
+		return "additionalProperties"
+	case s.Items != nil || len(s.ItemsArray) > 0:
+		return "items"
+	case len(s.PrefixItems) > 0:
+		return "prefixItems"
+	case s.AdditionalItems != nil:
+		return "additionalItems"
+	case s.UnevaluatedItems != nil:
+		return "unevaluatedItems"
+	case s.Contains != nil:
+		return "contains"
+	}
+	return openKeyword(s)
+}
+
+// checkRefCycles returns an error if a $ref chain of any schema in the tree has
+// a cycle, for example {"$ref":"#"} as a property schema.
+func checkRefCycles(root *jsonschema.Schema) error {
+	var err error
+	walkTree(root, map[*jsonschema.Schema]bool{}, func(s *jsonschema.Schema) {
+		if err != nil || s.Ref == "" {
+			return
+		}
+		seen := map[*jsonschema.Schema]bool{}
+		for c := s; c != nil && c.Ref != ""; c = refTarget(root, c.Ref) {
+			if seen[c] {
+				err = fmt.Errorf("the $ref %q is a cycle", s.Ref)
+				return
+			}
+			seen[c] = true
+		}
+	})
+	return err
+}
+
+// containsRef reports whether a schema or a subschema has a $ref.
+func containsRef(s *jsonschema.Schema) bool {
+	found := false
+	walkTree(s, map[*jsonschema.Schema]bool{}, func(c *jsonschema.Schema) {
+		if c.Ref != "" || c.DynamicRef != "" {
+			found = true
+		}
+	})
+	return found
+}
+
+// walkTree calls f for the schema and for each subschema. It does not follow a
+// $ref.
+func walkTree(s *jsonschema.Schema, seen map[*jsonschema.Schema]bool, f func(*jsonschema.Schema)) {
+	if s == nil || seen[s] {
+		return
+	}
+	seen[s] = true
+	f(s)
+	subs := []*jsonschema.Schema{s.Items, s.AdditionalItems, s.UnevaluatedItems, s.Contains, s.AdditionalProperties,
+		s.PropertyNames, s.UnevaluatedProperties, s.Not, s.If, s.Then, s.Else, s.ContentSchema}
+	subs = append(subs, s.PrefixItems...)
+	subs = append(subs, s.ItemsArray...)
+	subs = append(subs, s.AllOf...)
+	subs = append(subs, s.AnyOf...)
+	subs = append(subs, s.OneOf...)
+	for _, m := range []map[string]*jsonschema.Schema{s.Defs, s.Definitions, s.Properties, s.PatternProperties, s.DependentSchemas, s.DependencySchemas} {
+		for _, c := range m {
+			subs = append(subs, c)
+		}
+	}
+	for _, c := range subs {
+		walkTree(c, seen, f)
+	}
 }
 
 func walkStruct(root, s *jsonschema.Schema, t reflect.Type, loc string, seen map[schemaType]bool, depth int) error {
@@ -69,7 +193,7 @@ func walkStruct(root, s *jsonschema.Schema, t reflect.Type, loc string, seen map
 		return fmt.Errorf("at %s: the keyword %s is not allowed for the struct %s", loc, kw, t)
 	}
 	fields := map[string]reflect.Type{}
-	collectFields(t, fields, map[reflect.Type]bool{})
+	collectFields(t, fields)
 	names := make([]string, 0, len(s.Properties))
 	for name := range s.Properties {
 		names = append(names, name)
@@ -129,10 +253,49 @@ func decodesItself(t reflect.Type) bool {
 	return p.Implements(jsonUnmarshalerType) || p.Implements(textUnmarshalerType)
 }
 
-// collectFields adds the JSON names of the fields of a struct, with the rules
-// of encoding/json. The fields of an embedded struct without a tag name belong
-// to the parent.
-func collectFields(t reflect.Type, out map[string]reflect.Type, visiting map[reflect.Type]bool) {
+// fieldCandidate is one field that has a JSON name.
+type fieldCandidate struct {
+	t      reflect.Type
+	depth  int
+	tagged bool
+}
+
+// collectFields adds the JSON names of the fields of a struct, with the field
+// selection rules of encoding/json. The fields of an embedded struct without a
+// tag name belong to the parent. For a name that more than one field has, the
+// field with the least depth wins. At the same depth, the one tagged field
+// wins. If this does not select one field, encoding/json ignores the name, and
+// the name is not in the result.
+func collectFields(t reflect.Type, out map[string]reflect.Type) {
+	cands := map[string][]fieldCandidate{}
+	gatherFields(t, 0, cands, map[reflect.Type]bool{})
+	for name, cs := range cands {
+		best := cs[0].depth
+		for _, c := range cs {
+			best = min(best, c.depth)
+		}
+		var top []fieldCandidate
+		for _, c := range cs {
+			if c.depth == best {
+				top = append(top, c)
+			}
+		}
+		if len(top) > 1 {
+			var tagged []fieldCandidate
+			for _, c := range top {
+				if c.tagged {
+					tagged = append(tagged, c)
+				}
+			}
+			top = tagged
+		}
+		if len(top) == 1 {
+			out[name] = top[0].t
+		}
+	}
+}
+
+func gatherFields(t reflect.Type, depth int, out map[string][]fieldCandidate, visiting map[reflect.Type]bool) {
 	if visiting[t] {
 		return
 	}
@@ -151,18 +314,17 @@ func collectFields(t reflect.Type, out map[string]reflect.Type, visiting map[ref
 				et = et.Elem()
 			}
 			if et.Kind() == reflect.Struct {
-				collectFields(et, out, visiting)
+				gatherFields(et, depth+1, out, visiting)
 				continue
 			}
 		}
 		if !f.IsExported() {
 			continue
 		}
-		if !hasTag || name == "" {
+		tagged := hasTag && name != ""
+		if !tagged {
 			name = f.Name
 		}
-		if _, dup := out[name]; !dup {
-			out[name] = f.Type
-		}
+		out[name] = append(out[name], fieldCandidate{t: f.Type, depth: depth, tagged: tagged})
 	}
 }

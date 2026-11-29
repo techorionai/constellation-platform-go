@@ -280,3 +280,21 @@ func TestRunReadsFullPages(t *testing.T) {
 		t.Errorf("sleeps = %d, want 2", sleeps)
 	}
 }
+
+// R10: the stream ID compare for the lost entries check.
+func TestR10IDAfter(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{
+		{"10-0", "9-5", true},
+		{"10-2", "10-1", true},
+		{"10-1", "10-1", false},
+		{"9-0", "10-0", false},
+		{"bad", "1-0", false},
+	} {
+		if got := idAfter(c.a, c.b); got != c.want {
+			t.Errorf("idAfter(%q, %q) = %v", c.a, c.b, got)
+		}
+	}
+}
