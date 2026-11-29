@@ -40,7 +40,7 @@ var (
 var idPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
 
 func mac(s Secret, id string, ts int64, body []byte) []byte {
-	m := hmac.New(sha256.New, s.key)
+	m := hmac.New(sha256.New, s.bytes())
 	m.Write([]byte(id))
 	m.Write([]byte{'.'})
 	m.Write([]byte(strconv.FormatInt(ts, 10)))
@@ -60,7 +60,7 @@ func Sign(id string, ts time.Time, body []byte, secrets ...Secret) (string, erro
 	}
 	items := make([]string, 0, len(secrets))
 	for _, s := range secrets {
-		if len(s.key) == 0 {
+		if len(s.bytes()) == 0 {
 			return "", ErrInvalidSecret
 		}
 		items = append(items, sigVersion+","+base64.StdEncoding.EncodeToString(mac(s, id, ts.Unix(), body)))
@@ -90,7 +90,7 @@ func Verify(h http.Header, body []byte, now time.Time, tolerance time.Duration, 
 	}
 	var expected [][]byte
 	for _, s := range secrets {
-		if len(s.key) == 0 {
+		if len(s.bytes()) == 0 {
 			continue
 		}
 		expected = append(expected, mac(s, id, ts, body))

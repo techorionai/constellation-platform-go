@@ -16,6 +16,10 @@ const (
 	Success Outcome = "success"
 	Retry   Outcome = "retry"
 	Gone    Outcome = "gone"
+	// Canceled means that the context of the caller ended, for example at a
+	// shutdown. It is not a failure of the receiver. The caller does not count it
+	// as a failed attempt.
+	Canceled Outcome = "canceled"
 )
 
 // Values of Result.ErrorKind.
@@ -41,6 +45,9 @@ type Result struct {
 // response headers, and the error of the request.
 func Classify(status int, header http.Header, err error, now time.Time) Result {
 	if err != nil {
+		if egress.Kind(err) == egress.KindCanceled {
+			return Result{Outcome: Canceled}
+		}
 		return Result{Outcome: Retry, ErrorKind: egress.Kind(err)}
 	}
 	switch {

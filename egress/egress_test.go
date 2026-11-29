@@ -4,8 +4,10 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -130,7 +132,7 @@ func TestU26CheckURLAllowed(t *testing.T) {
 
 // U15
 func TestU15ClientSettings(t *testing.T) {
-	c := egress.NewClient(egress.Policy{}, egress.Options{})
+	c := egress.NewClient(egress.Policy{}, egress.Options{}).Inner()
 	tr, ok := c.Transport.(*http.Transport)
 	if !ok {
 		t.Fatalf("transport %T", c.Transport)
@@ -159,6 +161,8 @@ func TestU16Kind(t *testing.T) {
 		want string
 	}{
 		{context.DeadlineExceeded, "timeout"},
+		{context.Canceled, "canceled"},
+		{fmt.Errorf("wrap: %w", context.Canceled), "canceled"},
 		{egress.ErrAddressRefused, "address_refused"},
 		{&tls.CertificateVerificationError{}, "tls"},
 		{tls.RecordHeaderError{}, "tls"},
@@ -223,5 +227,93 @@ func TestU24NoSpan(t *testing.T) {
 	egress.Drain(resp)
 	if n := len(rec.Ended()) + len(rec.Started()); n != 0 {
 		t.Fatalf("%d spans", n)
+	}
+}
+
+// R3: the error of Do has no path and no query.
+func TestClientErrorHasNoURLPath(t *testing.T) {
+	c := egress.NewClient(egress.Policy{}, egress.Options{})
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "http://127.0.0.1:9/hook/PATHSECRET?token=SECRET123", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := c.Do(req) //nolint:bodyclose // no response on error
+	if err == nil {
+		egress.Drain(resp)
+		t.Fatal("want error")
+	}
+	for _, s := range []string{"SECRET123", "PATHSECRET", "token", "/hook"} {
+		if strings.Contains(err.Error(), s) {
+			t.Errorf("error has %q: %v", s, err)
+		}
+	}
+	if !errors.Is(err, egress.ErrAddressRefused) || egress.Kind(err) != "address_refused" {
+		t.Errorf("cause lost: %v", err)
+	}
+	var ue *url.Error
+	if !errors.As(err, &ue) || ue.URL != "http://127.0.0.1:9" {
+		t.Errorf("url: %v", err)
+	}
+}
+
+// R3: a canceled context gives the kind canceled and no URL path.
+func TestClientErrorCanceled(t *testing.T) {
+	c := egress.NewClient(egress.Policy{Allowed: prefs("127.0.0.0/8")}, egress.Options{})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://127.0.0.1:9/p?token=SECRET123", nil)
+	resp, err := c.Do(req) //nolint:bodyclose // no response on error
+	if err == nil {
+		egress.Drain(resp)
+		t.Fatal("want error")
+	}
+	if strings.Contains(err.Error(), "SECRET123") || egress.Kind(err) != "canceled" {
+		t.Errorf("got %v kind %s", err, egress.Kind(err))
+	}
+}
+
+// R5: Allowed matches only the normalized address.
+func TestR5AllowedNormalized(t *testing.T) {
+	p := egress.Policy{Allowed: prefs("64:ff9b::/96", "::/0")}
+	checkAll(t, p, true, "64:ff9b::7f00:1", "64:ff9b::a00:1", "::ffff:0:7f00:1")
+}
+
+// R6: more credential endpoints.
+func TestR6Metadata(t *testing.T) {
+	list := []string{"169.254.170.2", "169.254.170.23", "fd00:ec2::23", "192.0.0.192", "168.63.129.16", "64:ff9b::a9fe:aa02"}
+	checkAll(t, egress.Policy{AllowPrivate: true}, true, list...)
+	checkAll(t, egress.Policy{Allowed: prefs("0.0.0.0/0", "::/0")}, true, list...)
+}
+
+// R8: SIIT and special-purpose ranges.
+func TestR8Siit(t *testing.T) {
+	checkAll(t, egress.Policy{}, true, "::ffff:0:7f00:1", "::ffff:0:a9fe:a9fe", "::ffff:0:a00:1",
+		"100::1", "2001:1::1", "3fff::1", "5f00::1", "192.88.99.1")
+	checkAll(t, egress.Policy{Allowed: prefs("::/0")}, true, "::ffff:0:a9fe:a9fe", "100::1", "3fff::1")
+	checkAll(t, egress.Policy{}, false, "::ffff:0:808:808", "2001:4860:4860::8888")
+}
+
+// R7: numeric hosts and local names.
+func TestR7CheckURLHosts(t *testing.T) {
+	for _, in := range []string{"https://2130706433/", "https://0x7f000001/", "https://127.1/", "https://0x7f.1/", "https://010.0.0.1/"} {
+		if _, err := egress.CheckURL(in, egress.Policy{}, false); !errors.Is(err, egress.ErrInvalidURL) {
+			t.Errorf("%s: got %v", in, err)
+		}
+	}
+	for _, in := range []string{"https://ip6-localhost/", "https://localhost../", "https://ip6-loopback/", "https://a.localhost.../"} {
+		if _, err := egress.CheckURL(in, egress.Policy{}, false); !errors.Is(err, egress.ErrAddressRefused) {
+			t.Errorf("%s: got %v", in, err)
+		}
+	}
+	if _, err := egress.CheckURL("https://a1.example.com/", egress.Policy{}, false); err != nil {
+		t.Error(err)
+	}
+}
+
+// R9: localhost with a policy for ::1 only.
+func TestR9CheckURLLocalhostIPv6(t *testing.T) {
+	p := egress.Policy{Allowed: prefs("::1/128")}
+	if _, err := egress.CheckURL("https://localhost/", p, false); err != nil {
+		t.Error(err)
 	}
 }

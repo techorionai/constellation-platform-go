@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"syscall"
 	"time"
 
@@ -46,10 +47,44 @@ func orDur(v, d time.Duration) time.Duration {
 	return v
 }
 
+// Client is an HTTP client that checks the address of each connection. It
+// wraps an http.Client. The errors of Do never have the path or the query of
+// the URL, because a webhook URL can hold a token of the receiver.
+type Client struct {
+	hc *http.Client
+}
+
+// Do sends the request. The error has the scheme and the host of the URL only.
+// The error keeps the cause, so errors.Is and Kind work.
+func (c *Client) Do(req *http.Request) (*http.Response, error) {
+	resp, err := c.hc.Do(req) //nolint:gosec // The dialer checks the address of each connection.
+	if err != nil {
+		return resp, redact(err)
+	}
+	return resp, nil
+}
+
+// CloseIdleConnections closes the idle connections of the client.
+func (c *Client) CloseIdleConnections() { c.hc.CloseIdleConnections() }
+
+// redact removes the path, the query, and the user info from the URL of a
+// *url.Error.
+func redact(err error) error {
+	var ue *url.Error
+	if !errors.As(err, &ue) {
+		return err
+	}
+	short := "<invalid url>"
+	if u, perr := url.Parse(ue.URL); perr == nil && u.Host != "" {
+		short = u.Scheme + "://" + u.Host
+	}
+	return &url.Error{Op: ue.Op, URL: short, Err: ue.Err}
+}
+
 // NewClient returns an HTTP client that checks the address of each connection
 // with the policy, after DNS resolution. It follows no redirect and uses no
 // proxy. It makes no trace span.
-func NewClient(p Policy, o Options) *http.Client {
+func NewClient(p Policy, o Options) *Client {
 	mp := o.MeterProvider
 	if mp == nil {
 		mp = otel.GetMeterProvider()
@@ -89,13 +124,13 @@ func NewClient(p Policy, o Options) *http.Client {
 		IdleConnTimeout:       90 * time.Second,
 		ForceAttemptHTTP2:     true,
 	}
-	return &http.Client{
+	return &Client{hc: &http.Client{
 		Transport: tr,
 		Timeout:   orDur(o.Timeout, DefaultTimeout),
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
-	}
+	}}
 }
 
 // Drain reads at most 64 KiB of the body of a response and closes it, so the
@@ -108,8 +143,12 @@ func Drain(resp *http.Response) {
 	_ = resp.Body.Close()
 }
 
-// Kind maps an error of a request to `timeout`, `address_refused`, `tls`, or
-// `connection`.
+// KindCanceled is the kind of an error that the end of a context caused, for
+// example at a shutdown. It is not a failure of the receiver.
+const KindCanceled = "canceled"
+
+// Kind maps an error of a request to `canceled`, `timeout`, `address_refused`,
+// `tls`, or `connection`.
 func Kind(err error) string {
 	var (
 		netErr  net.Error
@@ -118,6 +157,8 @@ func Kind(err error) string {
 		alert   tls.AlertError
 	)
 	switch {
+	case errors.Is(err, context.Canceled):
+		return KindCanceled
 	case errors.Is(err, ErrAddressRefused):
 		return "address_refused"
 	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &netErr) && netErr.Timeout():

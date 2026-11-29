@@ -1,7 +1,13 @@
 package webhook_test
 
 import (
+	"bytes"
+	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
+	"log/slog"
+	"math"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -249,11 +255,54 @@ func (*timeoutErr) Error() string   { return "timeout" }
 func (*timeoutErr) Timeout() bool   { return true }
 func (*timeoutErr) Temporary() bool { return true }
 
+type holder struct {
+	name string
+	s    webhook.Secret
+}
+
 func TestSecretNeverPrinted(t *testing.T) {
 	s := mustSecret(t, vecSecret)
-	for _, out := range []string{s.String(), strings.TrimSpace(strings.Join([]string{}, ""))} {
-		if strings.Contains(out, "MfKQ") {
-			t.Fatal("secret shown")
+	var logBuf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&logBuf, nil))
+	logger.Info("x", "secret", s, "holder", holder{"n", s})
+	outs := []string{
+		s.String(), fmt.Sprintf("%v", s), fmt.Sprintf("%+v", s), fmt.Sprintf("%#v", s), fmt.Sprint(s),
+		fmt.Sprintf("%v", holder{"n", s}), fmt.Sprintf("%+v", holder{"n", s}), fmt.Sprintf("%#v", holder{"n", s}),
+		fmt.Sprintf("%v", &holder{"n", s}), fmt.Sprintf("%v", []webhook.Secret{s}),
+		fmt.Sprintf("%v", map[string]webhook.Secret{"k": s}), logBuf.String(),
+	}
+	key := mustKey(t, vecSecret)
+	for _, out := range outs {
+		if strings.Contains(out, "MfKQ") || strings.Contains(out, fmt.Sprintf("%v", key)) || strings.Contains(out, fmt.Sprintf("%v", key[:6])) {
+			t.Errorf("secret shown: %s", out)
 		}
+	}
+}
+
+func mustKey(t *testing.T, s string) []byte {
+	t.Helper()
+	k, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(s, webhook.SecretPrefix))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return k
+}
+
+func TestBackoffNilRandAndNaN(t *testing.T) {
+	var b webhook.Backoff
+	d := b.Next(1, nil)
+	if d < webhook.DefaultInitial/2 || d > webhook.DefaultInitial {
+		t.Errorf("nil rnd: %v", d)
+	}
+	nan := func() float64 { return math.NaN() }
+	if got := b.Next(1, nan); got != webhook.DefaultInitial/2 {
+		t.Errorf("NaN: %v", got)
+	}
+}
+
+func TestClassifyCanceled(t *testing.T) {
+	got := webhook.Classify(0, nil, context.Canceled, time.Now())
+	if got.Outcome != webhook.Canceled || got.ErrorKind != "" {
+		t.Errorf("got %+v", got)
 	}
 }

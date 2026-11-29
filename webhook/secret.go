@@ -25,8 +25,13 @@ var ErrInvalidSecret = errors.New("webhook: invalid secret")
 
 // Secret is the key of a webhook. Its String method does not show the key.
 type Secret struct {
-	key []byte
+	key *keyBytes
 }
+
+// keyBytes holds the key behind a pointer. When a Secret is an unexported
+// field of another struct, fmt cannot call String on it, and it prints only
+// the address of the pointer, not the key bytes.
+type keyBytes struct{ b []byte }
 
 // String returns a fixed text. It never shows the key.
 func (Secret) String() string { return "webhook.Secret(redacted)" }
@@ -36,6 +41,13 @@ func (Secret) GoString() string { return "webhook.Secret(redacted)" }
 
 // LogValue hides the key in structured logs.
 func (Secret) LogValue() slog.Value { return slog.StringValue("redacted") }
+
+func (s Secret) bytes() []byte {
+	if s.key == nil {
+		return nil
+	}
+	return s.key.b
+}
 
 // GenerateSecret returns a new secret in the text form `whsec_<base64>`.
 // The key has 32 random bytes.
@@ -58,5 +70,5 @@ func ParseSecret(s string) (Secret, error) {
 	if err != nil || len(key) < minKeyBytes || len(key) > maxKeyBytes {
 		return Secret{}, ErrInvalidSecret
 	}
-	return Secret{key: key}, nil
+	return Secret{key: &keyBytes{b: key}}, nil
 }

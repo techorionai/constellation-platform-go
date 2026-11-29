@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+
+	"github.com/techorionai/constellation-platform-go/egress"
 )
 
 func newServer(t *testing.T, h http.HandlerFunc) *httptest.Server {
@@ -34,7 +36,7 @@ func portOf(t *testing.T, raw string) string {
 func bytesReader(b []byte) io.Reader { return bytes.NewReader(b) }
 
 // request sends a request with a background context. The caller closes the body.
-func request(c *http.Client, method, target string) (*http.Response, error) {
+func request(c *egress.Client, method, target string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(context.Background(), method, target, nil)
 	if err != nil {
 		return nil, err

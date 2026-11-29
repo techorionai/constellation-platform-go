@@ -1,6 +1,9 @@
 package webhook
 
-import "time"
+import (
+	"math/rand/v2"
+	"time"
+)
 
 // Default values of Backoff.
 const (
@@ -16,7 +19,7 @@ type Backoff struct {
 }
 
 // Next returns the wait time before the retry after attempt number attempt.
-// rnd returns a value in [0, 1). The result is from 50 % to 100 % of
+// rnd returns a value in [0, 1). A nil rnd uses a random value. The result is from 50 % to 100 % of
 // min(Initial * 2^(attempt-1), Max). An attempt of less than 1 is attempt 1.
 func (b Backoff) Next(attempt int, rnd func() float64) time.Duration {
 	initial, maxD := b.Initial, b.Max
@@ -40,8 +43,11 @@ func (b Backoff) Next(attempt int, rnd func() float64) time.Duration {
 		}
 		base *= 2
 	}
+	if rnd == nil {
+		rnd = rand.Float64
+	}
 	r := rnd()
-	if r < 0 {
+	if !(r >= 0) { // also NaN
 		r = 0
 	}
 	if r >= 1 {

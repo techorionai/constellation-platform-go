@@ -36,7 +36,7 @@ func CheckURL(raw string, p Policy, allowHTTP bool) (*url.URL, error) {
 	if u.User != nil || u.Fragment != "" {
 		return nil, ErrInvalidURL
 	}
-	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	host := strings.TrimRight(strings.ToLower(u.Hostname()), ".")
 	if host == "" {
 		return nil, ErrInvalidURL
 	}
@@ -46,10 +46,52 @@ func CheckURL(raw string, p Policy, allowHTTP bool) (*url.URL, error) {
 		}
 		return u, nil
 	}
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
-		if !inAny(p.Allowed, netip.MustParseAddr("127.0.0.1")) {
+	if numericHost(host) {
+		// A form such as 2130706433, 0x7f000001, or 127.1. Some resolvers read it
+		// as an IPv4 address, so refuse it.
+		return nil, ErrInvalidURL
+	}
+	if isLocalName(host) {
+		if p.Check(loopback4) != nil && p.Check(loopback6) != nil {
 			return nil, ErrAddressRefused
 		}
 	}
 	return u, nil
+}
+
+var (
+	loopback4 = netip.MustParseAddr("127.0.0.1")
+	loopback6 = netip.MustParseAddr("::1")
+)
+
+func isLocalName(host string) bool {
+	return host == "localhost" || strings.HasSuffix(host, ".localhost") ||
+		host == "ip6-localhost" || host == "ip6-loopback"
+}
+
+// numericHost reports whether the last label of the host is a number, as the
+// WHATWG URL rules for an IPv4 host say. A host with a numeric last label is
+// an IPv4 form, not a name.
+func numericHost(host string) bool {
+	last := host
+	if i := strings.LastIndexByte(host, '.'); i >= 0 {
+		last = host[i+1:]
+	}
+	if last == "" {
+		return false
+	}
+	if rest, ok := strings.CutPrefix(last, "0x"); ok {
+		for _, c := range rest {
+			if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+				return false
+			}
+		}
+		return true
+	}
+	for _, c := range last {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
 }

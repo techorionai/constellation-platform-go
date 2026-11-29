@@ -3,7 +3,6 @@ package celexpr_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -94,10 +93,6 @@ func TestU21CostLimit(t *testing.T) {
 
 // U22
 func TestU22Canceled(t *testing.T) {
-	p, err := celexpr.Compile(env(t), `event.type == "a"`, celexpr.Limits{})
-	if err != nil {
-		t.Fatal(err)
-	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	// A cheap expression can finish before the interrupt check, so use a big loop.
@@ -109,10 +104,10 @@ func TestU22Canceled(t *testing.T) {
 	for i := range items {
 		items[i] = int64(i)
 	}
-	if _, err := big.Eval(ctx, map[string]any{"event": map[string]any{"items": items}}); err == nil {
-		t.Fatal("want error")
+	_, err = big.Eval(ctx, map[string]any{"event": map[string]any{"items": items}})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("got %v want context.Canceled", err)
 	}
-	_ = p
 }
 
 // U23
@@ -148,18 +143,4 @@ func TestU25EvalErrors(t *testing.T) {
 	if _, err := q.Eval(context.Background(), event(map[string]any{})); err == nil {
 		t.Error("missing key: want error")
 	}
-}
-
-func Example() {
-	env, _ := celexpr.NewEnv(celexpr.MapVar("event"))
-	prg, err := celexpr.Compile(env, `event.type.startsWith("user.") && event.data.age >= 18`, celexpr.Limits{})
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-	ok, _ := prg.Eval(context.Background(), map[string]any{
-		"event": map[string]any{"type": "user.created", "data": map[string]any{"age": int64(30)}},
-	})
-	fmt.Println(ok)
-	// Output: true
 }
