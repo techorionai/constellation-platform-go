@@ -2,7 +2,7 @@
 
 Shared Go library of the Constellation platform. Each service repository imports its packages.
 
-Packages in this release: `config`, `telemetry`, `clients/postgres`, `clients/valkey`, `migrate`, `migrate/postgres`, `health`, `health/postgres`, `health/valkey`, `executor`, `decorators`, `cache`, `cache/valkey`, `transaction`, `transaction/postgres`, `secrets`, `secrets/postgres`, `retention`, `retention/postgres`, `outbox`, `outbox/postgres`, `streams`, `streams/valkey`, `audit`, `audit/postgres`, `clientinfo`, `requestid`, `auth`, `auth/jwt`, `auth/introspect`, `auth/clientcred`, `clients/identity`, `clients/events`, `manifest`, `eventtypes`, `mcpserver`, `resources/test/containers`, `resources/test/issuer`, and `resources/test/mock`.
+Packages in this release: `config`, `telemetry`, `clients/postgres`, `clients/valkey`, `migrate`, `migrate/postgres`, `health`, `health/postgres`, `health/valkey`, `executor`, `decorators`, `cache`, `cache/valkey`, `transaction`, `transaction/postgres`, `secrets`, `secrets/postgres`, `retention`, `retention/postgres`, `outbox`, `outbox/postgres`, `streams`, `streams/valkey`, `audit`, `audit/postgres`, `clientinfo`, `requestid`, `auth`, `auth/jwt`, `auth/introspect`, `auth/clientcred`, `clients/identity`, `clients/events`, `manifest`, `eventtypes`, `webhook`, `egress`, `celexpr`, `mcpserver`, `resources/test/containers`, `resources/test/issuer`, and `resources/test/mock`.
 
 ## Layout
 
@@ -16,6 +16,9 @@ clients/events/              Generated events client and event type registry ada
 api/openapi/                 OpenAPI file and tag of the contracts release
 manifest/                    Permission manifest publisher, port, and loader
 eventtypes/                  Event type registration loader, checks, port, and publisher
+webhook/                     Standard Webhooks signing, backoff, and result classification
+egress/                      HTTP client with an address policy for user URLs
+celexpr/                     CEL expressions with size and cost limits
 mcpserver/                   MCP server with scoped tools, link templates, and RFC 9728 metadata
 audit/                       Audit entry writer for the audit outbox
 audit/postgres/              PostgreSQL audit outbox table, writer, and migrations
