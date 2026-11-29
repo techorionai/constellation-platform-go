@@ -4,6 +4,7 @@ package egress_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -136,5 +137,23 @@ func TestI6SignedRequest(t *testing.T) {
 	}
 	if res := webhook.Classify(resp.StatusCode, resp.Header, nil, now); res.Outcome != webhook.Success {
 		t.Fatalf("%+v", res)
+	}
+}
+
+// I1 of plan 021. On windows and freebsd, Go changes a dial to an unspecified
+// address into a loopback dial. The check before the dial stops it.
+func TestR5UnspecifiedLiteralRefused(t *testing.T) {
+	var hits atomic.Int32
+	srv := newServer(t, func(http.ResponseWriter, *http.Request) { hits.Add(1) })
+	port := portOf(t, srv.URL)
+	c := egress.NewClient(egress.Policy{Allowed: prefs("127.0.0.0/8", "::1/128")}, egress.Options{Timeout: 3 * time.Second})
+	for _, h := range []string{"0.0.0.0", "[::]"} {
+		_, err := request(c, http.MethodGet, "http://"+h+":"+port+"/") //nolint:bodyclose // error path
+		if !errors.Is(err, egress.ErrAddressRefused) {
+			t.Errorf("%s: %v", h, err)
+		}
+	}
+	if hits.Load() != 0 {
+		t.Fatal("server got a request")
 	}
 }

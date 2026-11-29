@@ -132,7 +132,7 @@ Metric attributes never contain keys, values, or other unbounded data. The names
 | `constellation.db.transaction.begin.duration` | Histogram | `s` | `db.transaction.name` | Time to start a transaction, with the wait for a connection. |
 | `constellation.db.transaction.serialization_failures` | Counter | `{failure}` | `db.transaction.name`, `sqlstate` (`40001`, `40P01`) | Serialization failures and deadlocks. |
 | `constellation.db.transaction.nested` | Counter | `{call}` | `db.transaction.name` | `WithinTx` calls that joined an outer transaction. |
-| `constellation.egress.refused` | Counter | `{connection}` | `reason` (`always`, `private`) | Connections that the `egress` policy refused. No host and no URL in an attribute. |
+| `constellation.egress.refused` | Counter | `{connection}` | `reason` (`always`, `private`) | Connections that the `egress` policy refused. The reason `always` also covers the check before the dial (unspecified addresses and numeric hosts). No host and no URL in an attribute. |
 
 - The hit ratio of the cache is `cache.requests{result="hit"}` divided by all `get` requests.
 - Values of `outcome` of `constellation.db.transaction.duration`: `commit`, `rollback` (`fn` returned an error), `panic`, `goexit` (`fn` called `runtime.Goexit`), `commit_error` (`fn` returned nil, but the commit failed), and `begin_error` (the transaction did not start).
