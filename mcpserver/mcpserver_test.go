@@ -555,3 +555,79 @@ func TestGateKeyVariants(t *testing.T) {
 		})
 	}
 }
+
+type titleIn struct {
+	Title string `json:"title"`
+}
+
+// openTitleSchema is a hand-written schema that does not close the object.
+func openTitleSchema() *jsonschema.Schema {
+	return &jsonschema.Schema{Type: "object", Properties: map[string]*jsonschema.Schema{
+		"title": {Type: "string", MaxLength: jsonschema.Ptr(10)},
+	}}
+}
+
+func addTitleTool(t *testing.T, e *env, calls *int) {
+	t.Helper()
+	err := mcpserver.AddTool(e.srv, mcpserver.ToolSpec{
+		Name: "set_title", Scopes: []string{scopeWrite}, InputSchema: openTitleSchema(),
+	}, func(_ context.Context, _ auth.Principal, in titleIn) (item, error) {
+		*calls++
+		return item{ID: in.Title}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// U3 and I2: a key with a different case does not skip the schema.
+func TestU3UnknownKeyOverMCP(t *testing.T) {
+	e := newDefault(t)
+	calls := 0
+	addTitleTool(t, e, &calls)
+	s := connect(t, e, "all")
+	for _, args := range []map[string]any{{"Title": "x"}, {"title": "a", "TITLE": "b"}} {
+		res := call(t, s, "set_title", args)
+		var te mcpserver.ToolError
+		if err := json.Unmarshal([]byte(textOf(t, res)), &te); err != nil {
+			t.Fatal(err)
+		}
+		if !res.IsError || te.Code != "invalid_arguments" || len(te.Fields) != 1 || te.Fields[0].Code != "unknown_field" {
+			t.Errorf("args %v: %+v", args, te)
+		}
+	}
+	if calls != 0 {
+		t.Error("handler ran")
+	}
+	if len(e.rec.invalid) != 2 {
+		t.Errorf("OnInvalid ran %d times", len(e.rec.invalid))
+	}
+	if res := call(t, s, "set_title", map[string]any{"title": "ok"}); res.IsError || calls != 1 {
+		t.Errorf("valid call: %s", textOf(t, res))
+	}
+}
+
+// U8 and U19: AddTool refuses a schema that can skip the key check.
+func TestU8AddToolSchemaChecks(t *testing.T) {
+	e := newDefault(t)
+	cases := map[string]func(*jsonschema.Schema){
+		"property case": func(s *jsonschema.Schema) {
+			s.Properties["Title"] = s.Properties["title"]
+			delete(s.Properties, "title")
+		},
+		"open additional":        func(s *jsonschema.Schema) { s.AdditionalProperties = &jsonschema.Schema{} },
+		"all of":                 func(s *jsonschema.Schema) { s.AllOf = []*jsonschema.Schema{{Type: "object"}} },
+		"closed is not an error": nil,
+	}
+	for name, mod := range cases {
+		s := openTitleSchema()
+		if mod != nil {
+			mod(s)
+		}
+		err := mcpserver.AddTool(e.srv, mcpserver.ToolSpec{Name: "t_" + strings.ReplaceAll(name, " ", "_"), Scopes: []string{scopeWrite}, InputSchema: s},
+			func(context.Context, auth.Principal, titleIn) (item, error) { return item{}, nil })
+		if (mod == nil) != (err == nil) {
+			t.Errorf("%s: err %v", name, err)
+		}
+	}
+}

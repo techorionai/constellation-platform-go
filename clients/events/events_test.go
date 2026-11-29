@@ -203,8 +203,22 @@ func TestU13Config(t *testing.T) {
 	}))
 	t.Cleanup(big.Close)
 	_, err := eventtypes.Registry(events.NewEventTypeRegistry(newClient(t, big.URL, okTokens()))).Register(context.Background(), testReg)
-	if !errors.Is(err, events.ErrResponseTooLarge) || !errors.Is(err, eventtypes.ErrUnavailable) {
+	if !errors.Is(err, events.ErrResponseTooLarge) || !errors.Is(err, eventtypes.ErrRejected) || errors.Is(err, eventtypes.ErrUnavailable) {
 		t.Errorf("default limit: err = %v", err)
+	}
+	// U2: no wait time for a response above the limit.
+	if _, ok := eventtypes.RetryAfter(err); ok {
+		t.Errorf("default limit: RetryAfter is true, err = %v", err)
+	}
+	// A response above the limit with a 5xx status is retryable.
+	bigErr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte(strings.Repeat("x", 2<<20)))
+	}))
+	t.Cleanup(bigErr.Close)
+	_, err = eventtypes.Registry(events.NewEventTypeRegistry(newClient(t, bigErr.URL, okTokens()))).Register(context.Background(), testReg)
+	if !errors.Is(err, events.ErrResponseTooLarge) || !errors.Is(err, eventtypes.ErrUnavailable) || errors.Is(err, eventtypes.ErrRejected) {
+		t.Errorf("502 above the limit: err = %v", err)
 	}
 	res, err := events.NewEventTypeRegistry(newClient(t, big.URL, okTokens(), events.WithMaxResponseBytes(2<<20))).Register(context.Background(), testReg)
 	if err != nil || res.Version != 1 {

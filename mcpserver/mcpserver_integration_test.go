@@ -243,3 +243,21 @@ func TestI9KeysUnavailable(t *testing.T) {
 		t.Errorf("headers %v", res.Header)
 	}
 }
+
+// I2: a full MCP call over HTTP with a verified JWT. A key with a different
+// case does not skip the schema.
+func TestI2UnknownKeyWithJWT(t *testing.T) {
+	f := newJWT(t)
+	e := newEnv(t, f.v, nil)
+	calls := 0
+	addTitleTool(t, e, &calls)
+	s := connect(t, e, f.token(t, issuer.Claims{}))
+	res := call(t, s, "set_title", map[string]any{"Title": "x"})
+	var te mcpserver.ToolError
+	if err := json.Unmarshal([]byte(textOf(t, res)), &te); err != nil {
+		t.Fatal(err)
+	}
+	if !res.IsError || te.Code != "invalid_arguments" || len(te.Fields) != 1 || te.Fields[0].Code != "unknown_field" || calls != 0 {
+		t.Errorf("result %+v calls %d", te, calls)
+	}
+}

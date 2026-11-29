@@ -11,6 +11,7 @@ import (
 
 	"github.com/techorionai/constellation-platform-go/auth"
 	"github.com/techorionai/constellation-platform-go/eventtypes"
+	"github.com/techorionai/constellation-platform-go/internal/limithttp"
 	"github.com/techorionai/constellation-platform-go/internal/retryafter"
 )
 
@@ -37,10 +38,16 @@ func NewEventTypeRegistry(c *ClientWithResponses) *EventTypeRegistry {
 //	422                                    *eventtypes.InvalidError (code and field errors of the problem)
 //	401, 403                               eventtypes.ErrDenied
 //	408, 429, 5xx, network error,
-//	token unavailable, response too large  eventtypes.ErrUnavailable
+//	token unavailable                      eventtypes.ErrUnavailable
 //	429, 503 with Retry-After,
 //	token unavailable with a wait time     *eventtypes.UnavailableError (see eventtypes.RetryAfter)
 //	other 4xx                              eventtypes.ErrRejected
+//	response above the size limit,
+//	2xx or other 4xx status                eventtypes.ErrRejected (also matches ErrResponseTooLarge). Do not retry.
+//	response above the size limit,
+//	408, 429, or 5xx status                eventtypes.ErrUnavailable (also matches ErrResponseTooLarge)
+//	response above the size limit,
+//	401 or 403 status                      eventtypes.ErrDenied (also matches ErrResponseTooLarge)
 //	invalid_client, invalid_scope,
 //	unauthorized_client from the token
 //	endpoint                               eventtypes.ErrDenied
@@ -127,6 +134,17 @@ func invalidError(p *UnprocessableContent) error {
 }
 
 func mapRequestError(err error) error {
+	// A response above the limit with a 2xx or a fixed 4xx status is permanent for
+	// the configuration. A retry gets the same body. Another status falls to the
+	// retryable error below.
+	if errors.Is(err, ErrResponseTooLarge) {
+		if st, ok := limithttp.Status(err); ok && (st == http.StatusUnauthorized || st == http.StatusForbidden) {
+			return fmt.Errorf("%w: %w", eventtypes.ErrDenied, err)
+		}
+		if tooLargeRejected(err) {
+			return fmt.Errorf("%w: %w", eventtypes.ErrRejected, err)
+		}
+	}
 	var oe *auth.OAuthError
 	if errors.As(err, &oe) {
 		switch oe.Code {
@@ -136,8 +154,19 @@ func mapRequestError(err error) error {
 		return fmt.Errorf("%w: token endpoint returned %s", eventtypes.ErrUnavailable, oe.Code)
 	}
 	// This covers auth.ErrTokenUnavailable, auth.ErrBadTokenResponse, a network
-	// error, a time out, and ErrResponseTooLarge. The wait time of the token
+	// error, and a time out. The wait time of the token
 	// endpoint goes on.
 	ra, _ := auth.RetryAfter(err)
 	return &eventtypes.UnavailableError{Cause: err, RetryAfter: ra}
+}
+
+// tooLargeRejected tells if a response above the size limit is permanent. Only
+// a status that a retry cannot change is permanent. A 5xx, 408, or 429 response
+// can have a large body, for example a proxy error page, and a retry can work.
+func tooLargeRejected(err error) bool {
+	st, ok := limithttp.Status(err)
+	if !ok {
+		return true
+	}
+	return st < 500 && st != http.StatusRequestTimeout && st != http.StatusTooManyRequests && st != http.StatusUnauthorized && st != http.StatusForbidden
 }

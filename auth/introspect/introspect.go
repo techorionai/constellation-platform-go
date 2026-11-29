@@ -193,7 +193,17 @@ func WithTracerProvider(tp trace.TracerProvider) Option {
 
 type activeEntry struct {
 	principal auth.Principal
+	// jti is the token ID of the response. It is empty when the identity service
+	// sends no jti.
+	jti string
+	// expiresAt is the end of the entry. A cache hit uses it to restore the jti
+	// index item.
+	expiresAt time.Time
 }
+
+// revokedSize is the number of token IDs that the revoked set holds. The size
+// does not depend on the other cache sizes. A bulk revoke can make many IDs.
+const revokedSize = 10000
 
 // Verifier is an [auth.Verifier] for personal API tokens. It checks a token
 // with the introspection endpoint of the identity service (RFC 7662) and keeps
@@ -210,7 +220,13 @@ type Verifier struct {
 	results        metric.Int64Counter
 	duration       metric.Float64Histogram
 
-	active   *lru.Cache[string, activeEntry]
+	active *lru.Cache[string, activeEntry]
+	// byJTI maps the token ID (jti) of an active entry to its cache key. An item
+	// can be stale after an eviction or an expiry of the entry. Forget compares
+	// the jti of the entry, so a stale item has no effect.
+	byJTI *lru.Cache[string, string]
+	// revoked holds the token IDs that Forget got, for CacheTTL.
+	revoked  *lru.Cache[string, struct{}]
 	inactive *lru.Cache[string, struct{}]
 	slots    chan struct{}
 	limiter  *rate.Limiter
@@ -243,6 +259,8 @@ func New(cfg Config, assertion auth.ClientAssertion, opts ...Option) (*Verifier,
 		meterProvider:  otel.GetMeterProvider(),
 		tracerProvider: otel.GetTracerProvider(),
 		active:         lru.New[string, activeEntry](rc.CacheSize),
+		byJTI:          lru.New[string, string](rc.CacheSize),
+		revoked:        lru.New[string, struct{}](revokedSize),
 		slots:          make(chan struct{}, rc.MaxConcurrent),
 		limiter:        rate.NewLimiter(rate.Limit(rc.MaxCallsPerSecond), rc.MaxCallsPerSecond),
 		lastLog:        make(map[string]time.Time),
@@ -314,8 +332,12 @@ func (v *Verifier) Verify(ctx context.Context, token string) (auth.Principal, er
 	key := hex.EncodeToString(sum[:])
 	now := v.clock()
 	if e, ok := v.active.Get(key, now); ok {
-		v.count(ctx, outcomeCachedActive)
-		return clonePrincipal(e.principal), nil
+		if v.useCached(key, e, now) {
+			v.count(ctx, outcomeCachedActive)
+			return clonePrincipal(e.principal), nil
+		}
+		v.count(ctx, outcomeInactive)
+		return auth.Principal{}, fmt.Errorf("auth/introspect: token is not active: %w", auth.ErrInvalidToken)
 	}
 	if v.inactive != nil {
 		if _, ok := v.inactive.Get(key, now); ok {
@@ -331,7 +353,10 @@ func (v *Verifier) Verify(ctx context.Context, token string) (auth.Principal, er
 	ch := v.flight.DoChan(key, func() (any, error) {
 		// A call that ran before this one can have filled the cache.
 		if e, ok := v.active.Get(key, v.clock()); ok {
-			return result{principal: e.principal}, nil
+			if v.useCached(key, e, v.clock()) {
+				return result{principal: e.principal}, nil
+			}
+			return result{err: fmt.Errorf("auth/introspect: token is not active: %w", auth.ErrInvalidToken)}, nil
 		}
 		if v.inactive != nil {
 			if _, ok := v.inactive.Get(key, v.clock()); ok {
@@ -404,6 +429,7 @@ type introspectResponse struct {
 	PrincipalType string   `json:"principal_type"`
 	TokenType     string   `json:"token_type"`
 	Scope         string   `json:"scope"`
+	JTI           string   `json:"jti"`
 	Error         string   `json:"error"`
 }
 
@@ -537,9 +563,75 @@ func (v *Verifier) request(ctx context.Context, key, token string) (auth.Princip
 	if !ok {
 		return auth.Principal{}, outcomeInvalidResp, fmt.Errorf("auth/introspect: the response is not valid: %w", auth.ErrInvalidToken)
 	}
+	// An introspection call that started before a revoke can return an active
+	// result after the revoke. The result does not go into the cache.
+	if ir.JTI != "" && v.isRevoked(ir.JTI, now) {
+		return auth.Principal{}, outcomeInactive, fmt.Errorf("auth/introspect: token is not active: %w", auth.ErrInvalidToken)
+	}
 	ttl := min(v.cfg.CacheTTL, exp.Sub(now))
-	v.active.Set(key, activeEntry{principal: clonePrincipal(p)}, now.Add(ttl))
+	expiresAt := now.Add(ttl)
+	v.active.Set(key, activeEntry{principal: clonePrincipal(p), jti: ir.JTI, expiresAt: expiresAt}, expiresAt)
+	if ir.JTI != "" {
+		v.byJTI.Set(ir.JTI, key, expiresAt)
+		// A Forget between the check and the Set must not leave the entry.
+		if v.isRevoked(ir.JTI, v.clock()) {
+			v.active.Delete(key)
+			v.byJTI.Delete(ir.JTI)
+			return auth.Principal{}, outcomeInactive, fmt.Errorf("auth/introspect: token is not active: %w", auth.ErrInvalidToken)
+		}
+	}
 	return p, outcomeActive, nil
+}
+
+// useCached checks a cache hit. A token ID in the revoked set removes the
+// entry, so a lost index item cannot keep a revoked token valid. For a valid
+// hit, it also refreshes the jti index item, or restores it after an eviction.
+func (v *Verifier) useCached(key string, e activeEntry, now time.Time) bool {
+	if e.jti == "" {
+		return true
+	}
+	if v.isRevoked(e.jti, now) {
+		v.active.Delete(key)
+		v.byJTI.Delete(e.jti)
+		return false
+	}
+	if k, ok := v.byJTI.Get(e.jti, now); !ok || k != key {
+		v.byJTI.Set(e.jti, key, e.expiresAt)
+	}
+	return true
+}
+
+func (v *Verifier) isRevoked(tokenID string, now time.Time) bool {
+	_, ok := v.revoked.Get(tokenID, now)
+	return ok
+}
+
+// Forget removes the cached active result of the API token with the ID tokenID.
+// The ID is the jti of the introspection response. It is the token ID of the
+// event identity.api_token.revoked. Forget returns true if it removed an entry.
+//
+// Forget also remembers the ID for CacheTTL. An introspection call that started
+// before the revoke can return an active result with this ID. Verify returns
+// [auth.ErrInvalidToken] for it, and the result does not go into the cache. The
+// identity service stays the source of truth. A response with no jti cannot be
+// removed, and it stays in the cache for CacheTTL at most.
+func (v *Verifier) Forget(tokenID string) bool {
+	if tokenID == "" {
+		return false
+	}
+	now := v.clock()
+	v.revoked.Set(tokenID, struct{}{}, now.Add(v.cfg.CacheTTL))
+	key, ok := v.byJTI.Get(tokenID, now)
+	if !ok {
+		return false
+	}
+	v.byJTI.Delete(tokenID)
+	e, ok := v.active.Get(key, now)
+	if !ok || e.jti != tokenID {
+		return false
+	}
+	v.active.Delete(key)
+	return true
 }
 
 // principal checks the fields of an active response.

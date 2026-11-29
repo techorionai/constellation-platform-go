@@ -283,7 +283,42 @@ func TestU16RegistryErrors(t *testing.T) {
 				}
 			}
 		}, check: func(t *testing.T, err error) {
-			if !errors.Is(err, identity.ErrResponseTooLarge) || !errors.Is(err, manifest.ErrUnavailable) {
+			if !errors.Is(err, identity.ErrResponseTooLarge) || !errors.Is(err, manifest.ErrRejected) || errors.Is(err, manifest.ErrUnavailable) {
+				t.Fatalf("err = %v", err)
+			}
+		}},
+		{name: "too large body 503", handler: func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(503)
+			chunk := make([]byte, 64<<10)
+			for range 40 {
+				if _, err := w.Write(chunk); err != nil {
+					return
+				}
+			}
+		}, check: func(t *testing.T, err error) {
+			if !errors.Is(err, identity.ErrResponseTooLarge) || !errors.Is(err, manifest.ErrUnavailable) || errors.Is(err, manifest.ErrRejected) {
+				t.Fatalf("err = %v", err)
+			}
+		}},
+		{name: "too large content length 429", handler: func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Length", "99999999")
+			w.WriteHeader(429)
+			_, _ = w.Write([]byte("x"))
+		}, check: func(t *testing.T, err error) {
+			if !errors.Is(err, identity.ErrResponseTooLarge) || !errors.Is(err, manifest.ErrUnavailable) || errors.Is(err, manifest.ErrRejected) {
+				t.Fatalf("err = %v", err)
+			}
+		}},
+		{name: "too large body 403", handler: func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(403)
+			chunk := make([]byte, 64<<10)
+			for range 40 {
+				if _, err := w.Write(chunk); err != nil {
+					return
+				}
+			}
+		}, check: func(t *testing.T, err error) {
+			if !errors.Is(err, identity.ErrResponseTooLarge) || !errors.Is(err, manifest.ErrDenied) {
 				t.Fatalf("err = %v", err)
 			}
 		}},

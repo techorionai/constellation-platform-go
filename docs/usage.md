@@ -2024,8 +2024,40 @@ Rules and limits:
 - The principal has `ID` (the user), `Type` `user`, the `Scopes`, `Audience`, and `TokenType` `auth.TokenTypeAPI`.
 - No token, hash, or subject goes in a log record, a span, a metric, or an error text.
 - Metric `constellation.auth.introspect` (counter, unit `{verification}`) has the attribute `outcome` with the values `active`, `inactive`, `cached_active`, `cached_inactive`, `unavailable`, `client_rejected`, `invalid_response`, `invalid_format`, and `overloaded`. Histogram `constellation.auth.introspect.duration` (unit `s`) records the HTTP call. Span `auth.introspect.request` for each identity call.
+- Revoke. `(*Verifier).Forget(tokenID)` removes the cached active result of the API token with this ID and returns true if an entry existed. The ID is the `jti` of the introspection response (RFC 7662). The identity service sets it to the API token ID. The verifier keeps the `jti` with each active entry. A cache hit checks the `jti` against the revoked set and keeps the index item of the entry, so a token in frequent use stays removable. A response with no `jti` stays in the cache for `CacheTTL`, and `Forget` cannot remove it. `Forget` also remembers the ID for `CacheTTL` in a set of 10000 IDs. An introspection call that started before the revoke can return an active result with this ID. `Verify` returns `auth.ErrInvalidToken` for it, and the result does not go into the cache. The identity service stays the source of truth.
 - The cache is in memory because each service has its own Valkey ACL user and cannot read the keys of the identity service. Each service instance has its own cache.
 - Options: `WithHTTPClient`, `WithClock`, `WithMeterProvider`, and `WithTracerProvider`.
+
+### Revocation listener
+
+The identity service writes the event `identity.api_token.revoked` to the stream `events.stream:identity` when it revokes an API token (VISION 6.3.1). `introspect.NewRevocationListener(v, valkeyClient, cfg, opts...)` makes a listener. `Run(ctx)` reads the stream and calls `v.Forget(data.tokenId)` for each event. It returns `ctx.Err()` when `ctx` ends. Each replica of a service has its own cache, so each replica runs its own listener. The listener uses no consumer group.
+
+Environment variable (nest `introspect.RevocationConfig` with `envPrefix:"AUTH__INTROSPECT__REVOCATION__"`):
+
+| Field | Variable | Default | Rule |
+| ----- | -------- | ------- | ---- |
+| `PollInterval` | `AUTH__INTROSPECT__REVOCATION__POLL_INTERVAL` | `1s` | `200ms` to `10s`. A `RevocationConfig` that code builds must set it. `Validate` and `NewRevocationListener` check it. |
+
+Use:
+
+```go
+var cfg struct {
+	Introspect introspect.Config           `envPrefix:"AUTH__INTROSPECT__"`
+	Revocation introspect.RevocationConfig `envPrefix:"AUTH__INTROSPECT__REVOCATION__"`
+}
+apiVerifier, err := introspect.New(cfg.Introspect, client)
+listener, err := introspect.NewRevocationListener(apiVerifier, valkeyClient, cfg.Revocation)
+go func() { _ = listener.Run(ctx) }() // Start it before the HTTP server.
+```
+
+Rules and limits:
+
+- Start `Run` before the HTTP server. At start, the listener gets its position with `XINFO STREAM` (`last-generated-id`), or `0-0` if the stream does not exist. It does not read older entries, because the cache is empty at start. A `Verify` call before the listener has its position can fill the cache, and a revoke in that gap is not seen. `CacheTTL` bounds this delay.
+- The listener reads with `XRANGE` and an exclusive start ID, `COUNT 500`, each `PollInterval`. It reads again with no wait when a reply has 500 entries. The ACL of a service user (`streams/valkey.ACLSelectors`) allows `XRANGE` and `XINFO STREAM` on `events.stream:*`, so no ACL change is necessary. The stream IDs come from the clock of the Valkey server.
+- The listener handles an entry only when the CloudEvent has the type `identity.api_token.revoked` and the source `/identity`. It ignores other types. An empty or missing `data.tokenId`, and an entry that it cannot parse, give the outcome `bad_entry` and one `warn` log record with the entry ID only. The listener continues. It does not check `data.reason`, and it ignores data fields that it does not know.
+- A Valkey error gives a wait with exponential backoff from `PollInterval` to 10 s and a `warn` log record, limited to one each minute. `Verify` does not depend on the listener. If the listener does not run, a revoked token works for `CacheTTL` at most, as without the listener. If the first entry of the stream is newer than the last ID that the listener read, Valkey trimmed the stream and entries can be lost. The listener continues and writes one `warn` log record. It checks this one time each minute at most, and the warning is limited to one each minute.
+- Metric `constellation.introspect.revocations` (counter, unit `{event}`) has the attribute `outcome` with the values `forgotten`, `not_cached`, `ignored`, `bad_entry`, and `poll_error`. A `poll_error` counts each failed poll. Alert on a rise of `poll_error`. Span `auth.introspect.revocation.poll` for each poll that has entries, with the attribute `entries`. The logs, the spans, and the metrics have the entry ID at most. They have no token ID, user ID, reason, or token.
+- Options: `WithRevocationLogger`, `WithRevocationMeterProvider`, and `WithRevocationTracerProvider`. The defaults are `slog.Default()` and the providers of the verifier.
 
 ## auth/clientcred
 
@@ -2142,6 +2174,9 @@ Errors: `New` returns an error for a missing or wrong `URL`, a `URL` with the sc
 | 401 or 403 | `manifest.ErrDenied` |
 | 408, 429, 5xx, network error, `auth.ErrTokenUnavailable` from the token source | `manifest.ErrUnavailable`. With a `Retry-After` value on a 429 or a 503, or with a wait time from the token source, the error is a `*manifest.UnavailableError`. `manifest.RetryAfter(err)` returns the wait time. |
 | Other 4xx, for example 400, 404, and 409 | `manifest.ErrRejected` |
+| `identity.ErrResponseTooLarge` with a 2xx or another 4xx status | `manifest.ErrRejected`, and `errors.Is(err, identity.ErrResponseTooLarge)` stays true. Do not retry. |
+| `identity.ErrResponseTooLarge` with a 401 or 403 status | `manifest.ErrDenied`, and `errors.Is(err, identity.ErrResponseTooLarge)` stays true |
+| `identity.ErrResponseTooLarge` with a 408, 429, or 5xx status, for example a proxy error page | `manifest.ErrUnavailable`, and `errors.Is(err, identity.ErrResponseTooLarge)` stays true. Retry with backoff. |
 | OAuth error `invalid_client`, `invalid_scope`, or `unauthorized_client` from the token source | `manifest.ErrDenied` |
 | Other | `manifest.ErrUnavailable` |
 
@@ -2151,7 +2186,7 @@ Rules and limits:
 - The generated HTTP client type is `APIClient`, because the schema `Client` (an OAuth client) uses the name `Client`. Use `ClientWithResponses` in your code.
 - The caller gives the scopes. The client asks for the audience `identity`. The package imports the port `auth.TokenSource`, not the adapter `auth/clientcred`.
 - The client does not follow redirects, because a redirect target must not get the token.
-- The client reads a response body of 1 MiB at most. A larger body gives the error `identity.ErrResponseTooLarge`, which `ManifestRegistry.Publish` maps to `manifest.ErrUnavailable`.
+- The client reads a response body of 1 MiB at most. A larger body gives the error `identity.ErrResponseTooLarge`, which `ManifestRegistry.Publish` maps to `manifest.ErrRejected` for a 2xx or another 4xx status. A 401 or 403 status gives `manifest.ErrDenied`. A 408, 429, or 5xx status gives `manifest.ErrUnavailable`, because a retry can work. A retry of a rejected response with the same limit gets the same body, so do not retry it.
 
 To update the generated client after a contracts release:
 
@@ -2181,7 +2216,7 @@ Place in the startup order: load the manifest and make the publisher before step
 
 `NewPublisher` checks the manifest with `PermissionManifest.Validate`. If the manifest is not valid, `Run` sends no request and returns the error. The checker stays "not ready".
 
-Errors of `Registry.Publish`: `*manifest.InvalidError`, `manifest.ErrDenied`, `manifest.ErrRejected`, and `manifest.ErrUnavailable`. `ErrRejected` is a permanent error: the registry refused the request with a fixed 4xx status that a retry cannot fix. `Run` acts on each result:
+Errors of `Registry.Publish`: `*manifest.InvalidError`, `manifest.ErrDenied`, `manifest.ErrRejected`, and `manifest.ErrUnavailable`. `ErrRejected` is a permanent error: the registry refused the request with a fixed 4xx status, or the response was above the size limit. A retry cannot fix it. `Run` acts on each result:
 
 | Result | Action | Log | Metric `outcome` |
 | ------ | ------ | --- | ---------------- |
@@ -2232,8 +2267,11 @@ Errors: `New` returns an error for a missing or wrong `URL`, a `URL` with the sc
 | 413 | `*eventtypes.InvalidError` with the code `content_too_large` |
 | 422 | `*eventtypes.InvalidError` with the code and the field errors of the problem, for example `registration_app_mismatch` or `invalid_data_schema` |
 | 401 or 403 | `eventtypes.ErrDenied` |
-| 408, 429, 5xx, network error, `auth.ErrTokenUnavailable` from the token source, `events.ErrResponseTooLarge` | `eventtypes.ErrUnavailable`. With a `Retry-After` value on a 429 or a 503, or with a wait time from the token source, the error is a `*eventtypes.UnavailableError`. `eventtypes.RetryAfter(err)` returns the wait time. |
+| 408, 429, 5xx, network error, `auth.ErrTokenUnavailable` from the token source | `eventtypes.ErrUnavailable`. With a `Retry-After` value on a 429 or a 503, or with a wait time from the token source, the error is a `*eventtypes.UnavailableError`. `eventtypes.RetryAfter(err)` returns the wait time. |
 | Other 4xx, for example 400, 404, and 409 | `eventtypes.ErrRejected` |
+| `events.ErrResponseTooLarge` with a 2xx or another 4xx status | `eventtypes.ErrRejected`, and `errors.Is(err, events.ErrResponseTooLarge)` stays true. Do not retry. `eventtypes.Publisher.Run` stops and returns the error. |
+| `events.ErrResponseTooLarge` with a 401 or 403 status | `eventtypes.ErrDenied`, and `errors.Is(err, events.ErrResponseTooLarge)` stays true |
+| `events.ErrResponseTooLarge` with a 408, 429, or 5xx status, for example a proxy error page | `eventtypes.ErrUnavailable`, and `errors.Is(err, events.ErrResponseTooLarge)` stays true. `eventtypes.Publisher.Run` retries with backoff. |
 | OAuth error `invalid_client`, `invalid_scope`, or `unauthorized_client` from the token source | `eventtypes.ErrDenied` |
 | Other | `eventtypes.ErrUnavailable` |
 
@@ -2242,7 +2280,7 @@ Rules and limits:
 - `events.gen.go` is generated by `oapi-codegen` from `api/openapi/Constellation.Events.openapi.yaml`. Do not change it by hand.
 - The caller gives the scopes. The client asks for the audience `events`. The package imports the port `auth.TokenSource`, not the adapter `auth/clientcred`.
 - The client does not follow redirects, because a redirect target must not get the token.
-- The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB, and a value out of range gives an error. A catalog page can be many MiB, so a catalog reader sets a larger limit or a small `pageSize`. A larger body gives the error `events.ErrResponseTooLarge`.
+- The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB, and a value out of range gives an error. A catalog page can be many MiB, so a catalog reader sets a larger limit or a small `pageSize`. A larger body gives the error `events.ErrResponseTooLarge`, which `EventTypeRegistry.Register` maps to `eventtypes.ErrRejected` for a 2xx or another 4xx status. A 401 or 403 status gives `eventtypes.ErrDenied`. A 408, 429, or 5xx status gives `eventtypes.ErrUnavailable`, because a retry can work. A retry of a rejected response with the same limit gets the same body, so do not retry it.
 - The update steps of the generated client are the same as for `clients/identity`. Copy both OpenAPI files of the new tag.
 
 ## clients/email
@@ -2386,7 +2424,7 @@ Errors of `Registry.Register`: `*eventtypes.InvalidError`, `eventtypes.ErrDenied
 | ------ | ------ | --- | ---------------- |
 | Success | Stop. The checker reports "ready". | `info` with the app, the `version`, and the `eventTypeCount`. A `warn` if `eventTypeCount` is not the number of types in the file. | `ok` |
 | `*InvalidError` | Stop with no retry, because the registration is wrong. `Run` returns the error. The checker stays "not ready". | `error` with the codes | `invalid` |
-| `ErrRejected` | Stop with no retry. `Run` returns the error. The checker stays "not ready". | `error` with the error text | `rejected` |
+| `ErrRejected` | Stop with no retry. This includes a response above the size limit with a 2xx or fixed 4xx status. `Run` returns the error. The checker stays "not ready". | `error` with the error text | `rejected` |
 | `ErrDenied` | Retry with backoff. An admin can give the role `events:producer` after the start, and the service becomes ready with no restart. | `error` on each attempt | `denied` |
 | `ErrUnavailable` or another error | Retry with backoff | `warn` on each attempt | `unavailable` |
 | `ctx` ends | Return `ctx.Err()` | none | none |
@@ -2503,6 +2541,8 @@ Use:
 - `mcpserver.New(cfg)` checks the config and returns a server. `App` is the app key. `Verifier` is the token verifier of the service. `ResourceURL` is the public URL of the MCP endpoint. `AuthorizationServers` are the issuers of the tokens.
 - `mcpserver.AddTool[In, Out](s, spec, handler)` adds a tool. The handler gets the verified `auth.Principal` and the typed input. It returns an error for a bad spec and does not panic. A bad spec is a scope without the prefix `<app>:`, no scope, no name, a name that exists, or a schema that does not resolve.
 - The package infers the input schema and the output schema from the types `In` and `Out`. The inferred schema has types, required properties, and descriptions only. To get `enum`, `maxLength`, or `format`, set `ToolSpec.InputSchema`. A given schema replaces the inferred schema. The tool checks the arguments against the schema that `tools/list` shows.
+- Strict arguments. The package refuses a key that the object schema does not name in `properties`, at each object level that the schema describes (also in array items and local `$ref` targets). The field error has the code `unknown_field` and the JSON Pointer of the key. This applies when the schema has `properties` and `additionalProperties` is not set or is `false`. It applies also when the schema is closed with `additionalProperties: false` and has no properties. It is one error for each key, for open and closed schemas. The code `unknown_field` replaces the code `additional_property` of `v0.15.0`. A value nested deeper than 64 levels gives the field error code `too_deep`, and the call is refused. A schema with `additionalProperties` set to `true`, to `{}`, or to a schema keeps its keys. This is for a map type. The package also refuses a key that an object has more than one time (code `duplicate_field`). The field errors have no value of the refused key. A call with such an error gets `invalid_arguments` and runs the `OnInvalid` hook. The reason: `encoding/json` matches the keys of a struct without case, so a key such as `Title` can skip the schema and fill the field `title`.
+- Check at registration. `AddTool` checks each object schema that describes a struct of the input type (at the top level, and in nested struct fields, embedded structs, pointers to structs, and slices and arrays of structs). It returns an error that names the tool and the schema location in these cases: (a) a name in `properties` is not equal, with the same case, to the JSON name of a field. (b) `additionalProperties` is not `false` and not unset. (c) the schema has one of the keywords `$dynamicRef`, `patternProperties`, `allOf`, `anyOf`, `oneOf`, `not`, `if`, `then`, `else`, `dependentSchemas`, `dependentRequired`, `propertyNames`, or `unevaluatedProperties`. (d) a `$ref` is not `#`, `#/$defs/<name>`, or `#/definitions/<name>`, for example a JSON pointer or an `$anchor` reference, or it has a cycle, or the schema has `properties`, `additionalProperties`, `items`, `prefixItems`, or another keyword for objects or arrays next to the `$ref`. `AddTool` also checks `prefixItems` and the array form of `items`. (e) the schema of a struct does not have the type `object` (or `object` and `null`). A schema with no type, for example one that has only `allOf`, `anyOf`, or `$dynamicRef`, is refused. (f) the schema of a slice, an array, or a map that has a struct below it (after pointers and `$ref`) has a keyword that is not in the allow list. The key check cannot read the other keywords, so `AddTool` fails closed. This is an allow list, not a deny list, so a keyword that is new or unknown is also refused. The same allow list applies to the schema of a struct. The allowed keywords for each node kind: all nodes can have `$schema`, `$ref` (to a supported target), `$comment`, `$defs`, `definitions`, `title`, `description`, `default`, `examples`, `deprecated`, `readOnly`, `writeOnly`, and `type` (also `["object","null"]` for a pointer). A struct can also have `properties`, `required`, `additionalProperties` (false or unset), `minProperties`, and `maxProperties` (and not `propertyNames`). A slice or an array can also have `items`, `prefixItems`, `minItems`, `maxItems`, and `uniqueItems`. A tuple form (`prefixItems` or the array form of `items`) needs an `items` schema for the other items. A map can also have `additionalProperties` (a schema), `propertyNames`, `required`, `minProperties`, and `maxProperties`. All other keywords are refused with an error that gives the location and the keyword, for example `patternProperties`, `unevaluatedProperties`, `dependentSchemas`, `dependentRequired`, `contains`, `unevaluatedItems`, `additionalItems`, `allOf`, `anyOf`, `oneOf`, `not`, `if`, `then`, `else`, `$dynamicRef`, `$id`, `$anchor`, `enum`, `const`, `contentSchema`, and a keyword that the library does not know. A schema of a scalar field has no new check. For an embedded struct, the check uses the field selection rules of `encoding/json`: the field with the least depth wins. A map type and the type `any` have no check. The inferred schema passes all rules. For a hand-written `InputSchema` of a struct, use the exact JSON names of the fields and close the object with `additionalProperties: false`.
 - `s.AddLinkTemplates(set)` adds the resource `constellation://<app>/link-templates` with the MIME type `application/json`. The set follows the model `LinkTemplateSet` of `constellation-contracts`. The call returns an error for a set that breaks the rules of the contract. A read of the resource needs a valid token and no scope.
 - `s.Handler()` is the MCP endpoint. `s.MetadataHandler()` is the protected resource metadata of RFC 9728 with `resource`, `authorization_servers`, `scopes_supported` (all tool scopes), and `bearer_methods_supported`. Mount it at `/.well-known/oauth-protected-resource<path of the endpoint>`. It needs no token.
 - `Config.AllowedOrigins` lists the values of the `Origin` header that the server accepts. A request with another `Origin` gets 403. A request with no `Origin` passes, because server clients such as Bifrost send none.

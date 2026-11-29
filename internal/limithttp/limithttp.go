@@ -2,9 +2,34 @@
 package limithttp
 
 import (
+	"errors"
 	"io"
 	"net/http"
 )
+
+// TooLargeError is the error of a response body above the limit. It wraps the
+// error Err of the transport and keeps the HTTP status of the response. A
+// caller can use the status to decide if a retry can help.
+type TooLargeError struct {
+	Err    error
+	Status int
+}
+
+// Error returns the text of Err.
+func (e *TooLargeError) Error() string { return e.Err.Error() }
+
+// Unwrap returns Err.
+func (e *TooLargeError) Unwrap() error { return e.Err }
+
+// Status returns the HTTP status of the response that was too large. The
+// second result is false if err does not hold a [TooLargeError].
+func Status(err error) (int, bool) {
+	var te *TooLargeError
+	if errors.As(err, &te) {
+		return te.Status, true
+	}
+	return 0, false
+}
 
 // Transport is an [http.RoundTripper] that limits the size of each response
 // body. A body of more than Max bytes gives the error Err.
@@ -22,9 +47,9 @@ func (t Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	if resp.ContentLength > t.Max {
 		_ = resp.Body.Close()
-		return nil, t.Err
+		return nil, &TooLargeError{Err: t.Err, Status: resp.StatusCode}
 	}
-	resp.Body = &body{rc: resp.Body, left: t.Max, err: t.Err}
+	resp.Body = &body{rc: resp.Body, left: t.Max, err: &TooLargeError{Err: t.Err, Status: resp.StatusCode}}
 	return resp, nil
 }
 
