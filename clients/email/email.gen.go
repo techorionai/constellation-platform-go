@@ -60,6 +60,33 @@ func (e EmailFailureCode) Valid() bool {
 	}
 }
 
+// Defines values for InboundVerdict.
+const (
+	Fail        InboundVerdict = "fail"
+	Gray        InboundVerdict = "gray"
+	None        InboundVerdict = "none"
+	Pass        InboundVerdict = "pass"
+	Unavailable InboundVerdict = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the InboundVerdict enum.
+func (e InboundVerdict) Valid() bool {
+	switch e {
+	case Fail:
+		return true
+	case Gray:
+		return true
+	case None:
+		return true
+	case Pass:
+		return true
+	case Unavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MessageStatus.
 const (
 	MessageStatusFailed        MessageStatus = "failed"
@@ -579,6 +606,173 @@ type FieldError struct {
 // This rule also applies to the result of a template render of the subject.
 type HeaderText = string
 
+// InboundAddress A mailbox of an inbound message header.
+type InboundAddress struct {
+	// Address The email address.
+	Address EmailAddress `json:"address"`
+
+	// Name The display name.
+	Name *InboundHeaderText `json:"name,omitempty"`
+}
+
+// InboundAttachment A file attached to an inbound message.
+type InboundAttachment struct {
+	// ContentId The `Content-ID` of the part.
+	ContentId *InboundHeaderText `json:"contentId,omitempty"`
+
+	// ContentType The content type that the sender declared, in lower case and with no parameter.
+	// The value is from an unknown sender. A consumer must not use it as the content type of a response.
+	ContentType string `json:"contentType"`
+
+	// Filename Safe file name. The service deletes each path part, each control character, each format character, each line or paragraph separator, and each double quote.
+	// It removes leading dots and trailing dots and spaces. If no text remains, or the name is only dots or a reserved device name, the service uses `attachment-<index>`.
+	Filename *InboundFileName `json:"filename,omitempty"`
+
+	// Index Index of the attachment in the order of the MIME parts. Use it with `InboundMessages_getAttachment`.
+	Index int32 `json:"index"`
+
+	// Inline True for `Content-Disposition: inline` with a `Content-ID`.
+	Inline bool `json:"inline"`
+
+	// SizeBytes Decoded size in bytes.
+	SizeBytes int64 `json:"sizeBytes"`
+}
+
+// InboundFileName Safe file name of an attachment.
+// It has no slash, no backslash, no double quote, no control character, no format character, and no line or paragraph separator.
+// It does not start with a dot. It does not end with a dot or a space.
+// The name is never `.` or `..`, and never a reserved device name (for example `CON`, `NUL`, or `COM1`). The pattern does not check the device names. The service does.
+// The pattern uses Unicode property classes. A client must use it in Unicode mode (the `u` flag in ECMAScript).
+type InboundFileName = string
+
+// InboundHeaderText Text of a decoded header (RFC 2047), for example a subject or a display name.
+// It has no control character, no format character (for example U+200B or U+202E), and no line or paragraph separator.
+// The pattern uses Unicode property classes. A client must use it in Unicode mode (the `u` flag in ECMAScript). It then gives the same result as Go RE2.
+type InboundHeaderText = string
+
+// InboundMessage An inbound message that the service stored and parsed.
+type InboundMessage struct {
+	// Attachments The attachments.
+	Attachments []InboundAttachment `json:"attachments"`
+
+	// AutoSubmitted True if the header `Auto-Submitted` is present and not `no` (RFC 3834).
+	AutoSubmitted bool `json:"autoSubmitted"`
+
+	// Cc The mailboxes of the `Cc` header.
+	Cc *[]InboundAddress `json:"cc,omitempty"`
+
+	// Date The time of the `Date` header.
+	Date *time.Time `json:"date,omitempty"`
+
+	// From The mailboxes of the `From` header. The list is empty if the message has no valid `From` mailbox.
+	From []InboundAddress `json:"from"`
+
+	// Html The HTML part as UTF-8. A maximum of 2 MiB in bytes. The content is from an unknown sender. A consumer must sanitize it before it shows it.
+	Html *string `json:"html,omitempty"`
+
+	// HtmlTruncated True if the service cut `html`. The full part is in the raw message.
+	HtmlTruncated bool `json:"htmlTruncated"`
+
+	// Id ID of the inbound message.
+	Id ResourceId `json:"id"`
+
+	// InReplyTo The `In-Reply-To` header. It can have a host name or the address of a person.
+	InReplyTo *MessageIdText `json:"inReplyTo,omitempty"`
+
+	// MessageIdHeader The `Message-ID` header. It can have a host name or the address of a person.
+	MessageIdHeader *MessageIdText `json:"messageIdHeader,omitempty"`
+
+	// ReceivedAt Time when the service received the message.
+	ReceivedAt time.Time `json:"receivedAt"`
+
+	// Recipients The envelope recipients.
+	Recipients []EmailAddress `json:"recipients"`
+
+	// References The IDs of the `References` header. They can have a host name or the address of a person.
+	References *[]MessageIdText `json:"references,omitempty"`
+
+	// ReplyTo The mailboxes of the `Reply-To` header.
+	ReplyTo *[]InboundAddress `json:"replyTo,omitempty"`
+
+	// Sender The mailboxes of the `Sender` header.
+	Sender *[]InboundAddress `json:"sender,omitempty"`
+
+	// SizeBytes Size of the raw message in bytes.
+	SizeBytes int64 `json:"sizeBytes"`
+
+	// Subject The decoded subject.
+	Subject *InboundHeaderText `json:"subject,omitempty"`
+
+	// Text The text part as UTF-8. A maximum of 2 MiB in bytes. The number of characters is never more than the number of bytes, so the schema limit is 2097152 characters.
+	Text *string `json:"text,omitempty"`
+
+	// TextTruncated True if the service cut `text`. The full part is in the raw message.
+	TextTruncated bool `json:"textTruncated"`
+
+	// To The mailboxes of the `To` header.
+	To *[]InboundAddress `json:"to,omitempty"`
+
+	// Verdicts The results of the checks.
+	Verdicts InboundVerdicts `json:"verdicts"`
+}
+
+// InboundMessagePage A page of inbound messages.
+type InboundMessagePage struct {
+	// Items Items of the page.
+	Items []InboundMessageSummary `json:"items"`
+
+	// NextPageToken Token for the next page. No value means that this is the last page.
+	NextPageToken *string `json:"nextPageToken,omitempty"`
+}
+
+// InboundMessageSummary An item of the list of inbound messages. It has no address and no subject.
+type InboundMessageSummary struct {
+	// AttachmentCount Number of attachments.
+	AttachmentCount int32 `json:"attachmentCount"`
+
+	// AutoSubmitted True if the header `Auto-Submitted` is present and not `no` (RFC 3834).
+	AutoSubmitted bool `json:"autoSubmitted"`
+
+	// Id ID of the inbound message.
+	Id ResourceId `json:"id"`
+
+	// IsReply True if the message has `In-Reply-To` or `References`.
+	IsReply bool `json:"isReply"`
+
+	// ReceivedAt Time when the service received the message.
+	ReceivedAt time.Time `json:"receivedAt"`
+
+	// RecipientCount Number of envelope recipients.
+	RecipientCount int32 `json:"recipientCount"`
+
+	// SizeBytes Size of the raw message in bytes.
+	SizeBytes int64 `json:"sizeBytes"`
+
+	// Verdicts The results of the checks.
+	Verdicts InboundVerdicts `json:"verdicts"`
+}
+
+// InboundVerdict Result of one check. `none` means no check. `unavailable` means that the check failed to run.
+type InboundVerdict string
+
+// InboundVerdicts The results of the checks of an inbound message. A consumer must not trust a `From` address if `dmarc` is not `pass`.
+type InboundVerdicts struct {
+	// Dkim Result of the DKIM check.
+	Dkim InboundVerdict `json:"dkim"`
+
+	// Dmarc Result of the DMARC check.
+	Dmarc InboundVerdict `json:"dmarc"`
+
+	// Spam Result of the spam check.
+	Spam InboundVerdict `json:"spam"`
+
+	// Spf Result of the SPF check.
+	Spf InboundVerdict `json:"spf"`
+
+	// Virus Result of the virus check.
+	Virus InboundVerdict `json:"virus"`
+}
+
 // Message A message in the queue or sent. It has the metadata and the status for each recipient.
 // It does not have the subject, the text, the HTML, or the template variables.
 // The service deletes a message 24 hours after `sendAt`. After this time, a read gives 404 `message_not_found`.
@@ -925,6 +1119,12 @@ type CursorPageParamsPageToken = string
 // IdempotencyKeyHeader defines model for IdempotencyKeyHeader.
 type IdempotencyKeyHeader = string
 
+// InboundMessageFiltersReceivedFrom defines model for InboundMessageFilters.receivedFrom.
+type InboundMessageFiltersReceivedFrom = time.Time
+
+// InboundMessageFiltersReceivedTo defines model for InboundMessageFilters.receivedTo.
+type InboundMessageFiltersReceivedTo = time.Time
+
 // MessageFiltersCreatedFrom defines model for MessageFilters.createdFrom.
 type MessageFiltersCreatedFrom = time.Time
 
@@ -939,6 +1139,21 @@ type SenderRuleFilters = AppKey
 
 // SuppressionFilters Reason of a suppression.
 type SuppressionFilters = SuppressionReason
+
+// InboundMessagesListParams defines parameters for InboundMessagesList.
+type InboundMessagesListParams struct {
+	// PageToken Opaque token from `nextPageToken` of the previous page.
+	PageToken *CursorPageParamsPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// PageSize Maximum number of items in the page.
+	PageSize *CursorPageParamsPageSize `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+
+	// ReceivedFrom Show only messages with `receivedAt` at or after this time.
+	ReceivedFrom *InboundMessageFiltersReceivedFrom `form:"receivedFrom,omitempty" json:"receivedFrom,omitempty"`
+
+	// ReceivedTo Show only messages with `receivedAt` before this time.
+	ReceivedTo *InboundMessageFiltersReceivedTo `form:"receivedTo,omitempty" json:"receivedTo,omitempty"`
+}
 
 // MessagesListParams defines parameters for MessagesList.
 type MessagesListParams struct {
@@ -1150,6 +1365,53 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+
+	// InboundMessagesList performs a GET /v1/inbound-messages (the `InboundMessagesList` operationId) request.
+	//
+	// List the inbound messages. The list has only the stored and parsed messages. It shows no message with the virus verdict `fail`.
+	// The order is `receivedAt` descending, then `id` descending.
+	// `receivedFrom` is inclusive. `receivedTo` is exclusive. A `receivedFrom` that is not before `receivedTo` gives 400 `invalid_parameter`.
+	// The page token is opaque. A token of another operation or with other filters gives 400 `invalid_page_token`.
+	// No filter and no item field has an address or a subject.
+	// A request with no page token writes an audit entry with the action `email:inbound_message:read`, the actor, the operation name, and the result. The entry has no ID and no content.
+	// The service deletes an inbound message 72 hours after `receivedAt` by default.
+	InboundMessagesList(ctx context.Context, params *InboundMessagesListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// InboundMessagesGet performs a GET /v1/inbound-messages/{id} (the `InboundMessagesGet` operationId) request.
+	//
+	// Get one inbound message with the headers, the text, the HTML, and the list of attachments.
+	// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+	// `text` and `html` have a maximum of 2 MiB each, in bytes. The service cuts a longer part at a character boundary, and sets `textTruncated` or `htmlTruncated`. The full part is in the raw message.
+	// `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
+	// The response can be larger than 4 MiB. A client must set its response size limit.
+	// A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+	// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+	// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+	InboundMessagesGet(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// InboundMessagesGetAttachment performs a GET /v1/inbound-messages/{id}/attachments/{index} (the `InboundMessagesGetAttachment` operationId) request.
+	//
+	// Get the decoded bytes of one attachment of an inbound message.
+	// The response has the content type `application/octet-stream`, `Content-Disposition: attachment` with the RFC 6266 `filename*` form, and `X-Content-Type-Options: nosniff`.
+	// The declared content type of the sender is only in `InboundAttachment.contentType`. A consumer must not use it as the content type of a response.
+	// The service does not scan the file in this operation. The virus check result is in `verdicts.virus`. Do not offer the download if `verdicts.virus` is not `pass`.
+	// File name rule: the service deletes each path part (all text up to the last `/` or `\`), each control character (`\p{Cc}`), each format character (`\p{Cf}`, for example U+202E), each line or paragraph separator (`\p{Zl}` and `\p{Zp}`), and each `"`.
+	// The service removes leading dots and trailing dots and spaces.
+	// If no text remains, or the name is only dots or a reserved device name (for example `CON`, `NUL`, or `COM1`), the name is `attachment-<index>`. `filename*` uses the RFC 8187 encoding (`UTF-8''<percent-encoded name>`).
+	// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+	// An unknown index gives 404 `attachment_not_found`.
+	// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+	// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+	InboundMessagesGetAttachment(ctx context.Context, id ResourceId, index int32, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// InboundMessagesGetRaw performs a GET /v1/inbound-messages/{id}/raw (the `InboundMessagesGetRaw` operationId) request.
+	//
+	// Get the raw RFC 5322 bytes of an inbound message.
+	// The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+	// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+	// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+	// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+	InboundMessagesGetRaw(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// MessagesList performs a GET /v1/messages (the `MessagesList` operationId) request.
 	//
@@ -1382,6 +1644,93 @@ type ClientInterface interface {
 	// Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
 	// Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
 	TemplatesUpdate(ctx context.Context, id ResourceId, body TemplatesUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// InboundMessagesList performs a GET /v1/inbound-messages (the `InboundMessagesList` operationId) request.
+//
+// List the inbound messages. The list has only the stored and parsed messages. It shows no message with the virus verdict `fail`.
+// The order is `receivedAt` descending, then `id` descending.
+// `receivedFrom` is inclusive. `receivedTo` is exclusive. A `receivedFrom` that is not before `receivedTo` gives 400 `invalid_parameter`.
+// The page token is opaque. A token of another operation or with other filters gives 400 `invalid_page_token`.
+// No filter and no item field has an address or a subject.
+// A request with no page token writes an audit entry with the action `email:inbound_message:read`, the actor, the operation name, and the result. The entry has no ID and no content.
+// The service deletes an inbound message 72 hours after `receivedAt` by default.
+func (c *Client) InboundMessagesList(ctx context.Context, params *InboundMessagesListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInboundMessagesListRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InboundMessagesGet performs a GET /v1/inbound-messages/{id} (the `InboundMessagesGet` operationId) request.
+//
+// Get one inbound message with the headers, the text, the HTML, and the list of attachments.
+// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+// `text` and `html` have a maximum of 2 MiB each, in bytes. The service cuts a longer part at a character boundary, and sets `textTruncated` or `htmlTruncated`. The full part is in the raw message.
+// `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
+// The response can be larger than 4 MiB. A client must set its response size limit.
+// A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+func (c *Client) InboundMessagesGet(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInboundMessagesGetRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InboundMessagesGetAttachment performs a GET /v1/inbound-messages/{id}/attachments/{index} (the `InboundMessagesGetAttachment` operationId) request.
+//
+// Get the decoded bytes of one attachment of an inbound message.
+// The response has the content type `application/octet-stream`, `Content-Disposition: attachment` with the RFC 6266 `filename*` form, and `X-Content-Type-Options: nosniff`.
+// The declared content type of the sender is only in `InboundAttachment.contentType`. A consumer must not use it as the content type of a response.
+// The service does not scan the file in this operation. The virus check result is in `verdicts.virus`. Do not offer the download if `verdicts.virus` is not `pass`.
+// File name rule: the service deletes each path part (all text up to the last `/` or `\`), each control character (`\p{Cc}`), each format character (`\p{Cf}`, for example U+202E), each line or paragraph separator (`\p{Zl}` and `\p{Zp}`), and each `"`.
+// The service removes leading dots and trailing dots and spaces.
+// If no text remains, or the name is only dots or a reserved device name (for example `CON`, `NUL`, or `COM1`), the name is `attachment-<index>`. `filename*` uses the RFC 8187 encoding (`UTF-8”<percent-encoded name>`).
+// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+// An unknown index gives 404 `attachment_not_found`.
+// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+func (c *Client) InboundMessagesGetAttachment(ctx context.Context, id ResourceId, index int32, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInboundMessagesGetAttachmentRequest(c.Server, id, index)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// InboundMessagesGetRaw performs a GET /v1/inbound-messages/{id}/raw (the `InboundMessagesGetRaw` operationId) request.
+//
+// Get the raw RFC 5322 bytes of an inbound message.
+// The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+func (c *Client) InboundMessagesGetRaw(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewInboundMessagesGetRawRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // MessagesList performs a GET /v1/messages (the `MessagesList` operationId) request.
@@ -1824,6 +2173,205 @@ func (c *Client) TemplatesUpdate(ctx context.Context, id ResourceId, body Templa
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewInboundMessagesListRequest constructs an http.Request for the InboundMessagesList method
+func NewInboundMessagesListRequest(server string, params *InboundMessagesListParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/inbound-messages")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ReceivedFrom != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "receivedFrom", *params.ReceivedFrom, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ReceivedTo != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "receivedTo", *params.ReceivedTo, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewInboundMessagesGetRequest constructs an http.Request for the InboundMessagesGet method
+func NewInboundMessagesGetRequest(server string, id ResourceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/inbound-messages/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewInboundMessagesGetAttachmentRequest constructs an http.Request for the InboundMessagesGetAttachment method
+func NewInboundMessagesGetAttachmentRequest(server string, id ResourceId, index int32) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "index", index, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int32"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/inbound-messages/%s/attachments/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewInboundMessagesGetRawRequest constructs an http.Request for the InboundMessagesGetRaw method
+func NewInboundMessagesGetRawRequest(server string, id ResourceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/inbound-messages/%s/raw", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewMessagesListRequest constructs an http.Request for the MessagesList method
@@ -2626,6 +3174,61 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// InboundMessagesListWithResponse performs a GET /v1/inbound-messages (the `InboundMessagesList` operationId) request.
+	//
+	// List the inbound messages. The list has only the stored and parsed messages. It shows no message with the virus verdict `fail`.
+	// The order is `receivedAt` descending, then `id` descending.
+	// `receivedFrom` is inclusive. `receivedTo` is exclusive. A `receivedFrom` that is not before `receivedTo` gives 400 `invalid_parameter`.
+	// The page token is opaque. A token of another operation or with other filters gives 400 `invalid_page_token`.
+	// No filter and no item field has an address or a subject.
+	// A request with no page token writes an audit entry with the action `email:inbound_message:read`, the actor, the operation name, and the result. The entry has no ID and no content.
+	// The service deletes an inbound message 72 hours after `receivedAt` by default.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InboundMessagesListWithResponse(ctx context.Context, params *InboundMessagesListParams, reqEditors ...RequestEditorFn) (*InboundMessagesListResponse, error)
+
+	// InboundMessagesGetWithResponse performs a GET /v1/inbound-messages/{id} (the `InboundMessagesGet` operationId) request.
+	//
+	// Get one inbound message with the headers, the text, the HTML, and the list of attachments.
+	// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+	// `text` and `html` have a maximum of 2 MiB each, in bytes. The service cuts a longer part at a character boundary, and sets `textTruncated` or `htmlTruncated`. The full part is in the raw message.
+	// `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
+	// The response can be larger than 4 MiB. A client must set its response size limit.
+	// A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+	// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+	// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InboundMessagesGetWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*InboundMessagesGetResponse, error)
+
+	// InboundMessagesGetAttachmentWithResponse performs a GET /v1/inbound-messages/{id}/attachments/{index} (the `InboundMessagesGetAttachment` operationId) request.
+	//
+	// Get the decoded bytes of one attachment of an inbound message.
+	// The response has the content type `application/octet-stream`, `Content-Disposition: attachment` with the RFC 6266 `filename*` form, and `X-Content-Type-Options: nosniff`.
+	// The declared content type of the sender is only in `InboundAttachment.contentType`. A consumer must not use it as the content type of a response.
+	// The service does not scan the file in this operation. The virus check result is in `verdicts.virus`. Do not offer the download if `verdicts.virus` is not `pass`.
+	// File name rule: the service deletes each path part (all text up to the last `/` or `\`), each control character (`\p{Cc}`), each format character (`\p{Cf}`, for example U+202E), each line or paragraph separator (`\p{Zl}` and `\p{Zp}`), and each `"`.
+	// The service removes leading dots and trailing dots and spaces.
+	// If no text remains, or the name is only dots or a reserved device name (for example `CON`, `NUL`, or `COM1`), the name is `attachment-<index>`. `filename*` uses the RFC 8187 encoding (`UTF-8''<percent-encoded name>`).
+	// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+	// An unknown index gives 404 `attachment_not_found`.
+	// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+	// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InboundMessagesGetAttachmentWithResponse(ctx context.Context, id ResourceId, index int32, reqEditors ...RequestEditorFn) (*InboundMessagesGetAttachmentResponse, error)
+
+	// InboundMessagesGetRawWithResponse performs a GET /v1/inbound-messages/{id}/raw (the `InboundMessagesGetRaw` operationId) request.
+	//
+	// Get the raw RFC 5322 bytes of an inbound message.
+	// The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+	// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+	// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+	// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	InboundMessagesGetRawWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*InboundMessagesGetRawResponse, error)
+
 	// MessagesListWithResponse performs a GET /v1/messages (the `MessagesList` operationId) request.
 	//
 	// List the messages. The order is `createdAt` descending, then `id` descending.
@@ -2887,6 +3490,605 @@ type ClientWithResponsesInterface interface {
 	// Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
 	// Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
 	TemplatesUpdateWithResponse(ctx context.Context, id ResourceId, body TemplatesUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*TemplatesUpdateResponse, error)
+}
+
+// InboundMessagesListResponse200Headers the declared response headers of an HTTP 200 response for InboundMessagesList
+type InboundMessagesListResponse200Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesListResponse400Headers the declared response headers of an HTTP 400 response for InboundMessagesList
+type InboundMessagesListResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesListResponse401Headers the declared response headers of an HTTP 401 response for InboundMessagesList
+type InboundMessagesListResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesListResponse403Headers the declared response headers of an HTTP 403 response for InboundMessagesList
+type InboundMessagesListResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesListResponse429Headers the declared response headers of an HTTP 429 response for InboundMessagesList
+type InboundMessagesListResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// InboundMessagesListResponse500Headers the declared response headers of an HTTP 500 response for InboundMessagesList
+type InboundMessagesListResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesListResponse503Headers the declared response headers of an HTTP 503 response for InboundMessagesList
+type InboundMessagesListResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type InboundMessagesListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *InboundMessagePage
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *EmailBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *EmailUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *EmailForbidden
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *EmailTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *EmailInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *EmailServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *InboundMessagesListResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *InboundMessagesListResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *InboundMessagesListResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *InboundMessagesListResponse403Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *InboundMessagesListResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *InboundMessagesListResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *InboundMessagesListResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r InboundMessagesListResponse) GetJSON200() *InboundMessagePage {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r InboundMessagesListResponse) GetApplicationproblemJSON400() *EmailBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r InboundMessagesListResponse) GetApplicationproblemJSON401() *EmailUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r InboundMessagesListResponse) GetApplicationproblemJSON403() *EmailForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r InboundMessagesListResponse) GetApplicationproblemJSON429() *EmailTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r InboundMessagesListResponse) GetApplicationproblemJSON500() *EmailInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r InboundMessagesListResponse) GetApplicationproblemJSON503() *EmailServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r InboundMessagesListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InboundMessagesListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InboundMessagesListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InboundMessagesListResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// InboundMessagesGetResponse200Headers the declared response headers of an HTTP 200 response for InboundMessagesGet
+type InboundMessagesGetResponse200Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetResponse400Headers the declared response headers of an HTTP 400 response for InboundMessagesGet
+type InboundMessagesGetResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetResponse401Headers the declared response headers of an HTTP 401 response for InboundMessagesGet
+type InboundMessagesGetResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetResponse403Headers the declared response headers of an HTTP 403 response for InboundMessagesGet
+type InboundMessagesGetResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetResponse404Headers the declared response headers of an HTTP 404 response for InboundMessagesGet
+type InboundMessagesGetResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetResponse429Headers the declared response headers of an HTTP 429 response for InboundMessagesGet
+type InboundMessagesGetResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// InboundMessagesGetResponse500Headers the declared response headers of an HTTP 500 response for InboundMessagesGet
+type InboundMessagesGetResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetResponse503Headers the declared response headers of an HTTP 503 response for InboundMessagesGet
+type InboundMessagesGetResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type InboundMessagesGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *InboundMessage
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *EmailBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *EmailUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *EmailForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *EmailNotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *EmailTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *EmailInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *EmailServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *InboundMessagesGetResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *InboundMessagesGetResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *InboundMessagesGetResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *InboundMessagesGetResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *InboundMessagesGetResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *InboundMessagesGetResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *InboundMessagesGetResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *InboundMessagesGetResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r InboundMessagesGetResponse) GetJSON200() *InboundMessage {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r InboundMessagesGetResponse) GetApplicationproblemJSON400() *EmailBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r InboundMessagesGetResponse) GetApplicationproblemJSON401() *EmailUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r InboundMessagesGetResponse) GetApplicationproblemJSON403() *EmailForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r InboundMessagesGetResponse) GetApplicationproblemJSON404() *EmailNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r InboundMessagesGetResponse) GetApplicationproblemJSON429() *EmailTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r InboundMessagesGetResponse) GetApplicationproblemJSON500() *EmailInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r InboundMessagesGetResponse) GetApplicationproblemJSON503() *EmailServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r InboundMessagesGetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InboundMessagesGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InboundMessagesGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InboundMessagesGetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// InboundMessagesGetAttachmentResponse200Headers the declared response headers of an HTTP 200 response for InboundMessagesGetAttachment
+type InboundMessagesGetAttachmentResponse200Headers struct {
+	CacheControl        string
+	ContentDisposition  string
+	Pragma              string
+	XContentTypeOptions string
+}
+
+// InboundMessagesGetAttachmentResponse400Headers the declared response headers of an HTTP 400 response for InboundMessagesGetAttachment
+type InboundMessagesGetAttachmentResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetAttachmentResponse401Headers the declared response headers of an HTTP 401 response for InboundMessagesGetAttachment
+type InboundMessagesGetAttachmentResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetAttachmentResponse403Headers the declared response headers of an HTTP 403 response for InboundMessagesGetAttachment
+type InboundMessagesGetAttachmentResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetAttachmentResponse404Headers the declared response headers of an HTTP 404 response for InboundMessagesGetAttachment
+type InboundMessagesGetAttachmentResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetAttachmentResponse429Headers the declared response headers of an HTTP 429 response for InboundMessagesGetAttachment
+type InboundMessagesGetAttachmentResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// InboundMessagesGetAttachmentResponse500Headers the declared response headers of an HTTP 500 response for InboundMessagesGetAttachment
+type InboundMessagesGetAttachmentResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetAttachmentResponse503Headers the declared response headers of an HTTP 503 response for InboundMessagesGetAttachment
+type InboundMessagesGetAttachmentResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type InboundMessagesGetAttachmentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *EmailBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *EmailUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *EmailForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *EmailNotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *EmailTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *EmailInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *EmailServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *InboundMessagesGetAttachmentResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *InboundMessagesGetAttachmentResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *InboundMessagesGetAttachmentResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *InboundMessagesGetAttachmentResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *InboundMessagesGetAttachmentResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *InboundMessagesGetAttachmentResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *InboundMessagesGetAttachmentResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *InboundMessagesGetAttachmentResponse503Headers
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r InboundMessagesGetAttachmentResponse) GetApplicationproblemJSON400() *EmailBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r InboundMessagesGetAttachmentResponse) GetApplicationproblemJSON401() *EmailUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r InboundMessagesGetAttachmentResponse) GetApplicationproblemJSON403() *EmailForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r InboundMessagesGetAttachmentResponse) GetApplicationproblemJSON404() *EmailNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r InboundMessagesGetAttachmentResponse) GetApplicationproblemJSON429() *EmailTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r InboundMessagesGetAttachmentResponse) GetApplicationproblemJSON500() *EmailInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r InboundMessagesGetAttachmentResponse) GetApplicationproblemJSON503() *EmailServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r InboundMessagesGetAttachmentResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InboundMessagesGetAttachmentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InboundMessagesGetAttachmentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InboundMessagesGetAttachmentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// InboundMessagesGetRawResponse200Headers the declared response headers of an HTTP 200 response for InboundMessagesGetRaw
+type InboundMessagesGetRawResponse200Headers struct {
+	CacheControl        string
+	ContentDisposition  string
+	Pragma              string
+	XContentTypeOptions string
+}
+
+// InboundMessagesGetRawResponse400Headers the declared response headers of an HTTP 400 response for InboundMessagesGetRaw
+type InboundMessagesGetRawResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetRawResponse401Headers the declared response headers of an HTTP 401 response for InboundMessagesGetRaw
+type InboundMessagesGetRawResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetRawResponse403Headers the declared response headers of an HTTP 403 response for InboundMessagesGetRaw
+type InboundMessagesGetRawResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetRawResponse404Headers the declared response headers of an HTTP 404 response for InboundMessagesGetRaw
+type InboundMessagesGetRawResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetRawResponse429Headers the declared response headers of an HTTP 429 response for InboundMessagesGetRaw
+type InboundMessagesGetRawResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// InboundMessagesGetRawResponse500Headers the declared response headers of an HTTP 500 response for InboundMessagesGetRaw
+type InboundMessagesGetRawResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// InboundMessagesGetRawResponse503Headers the declared response headers of an HTTP 503 response for InboundMessagesGetRaw
+type InboundMessagesGetRawResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type InboundMessagesGetRawResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *EmailBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *EmailUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *EmailForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *EmailNotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *EmailTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *EmailInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *EmailServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *InboundMessagesGetRawResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *InboundMessagesGetRawResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *InboundMessagesGetRawResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *InboundMessagesGetRawResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *InboundMessagesGetRawResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *InboundMessagesGetRawResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *InboundMessagesGetRawResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *InboundMessagesGetRawResponse503Headers
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r InboundMessagesGetRawResponse) GetApplicationproblemJSON400() *EmailBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r InboundMessagesGetRawResponse) GetApplicationproblemJSON401() *EmailUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r InboundMessagesGetRawResponse) GetApplicationproblemJSON403() *EmailForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r InboundMessagesGetRawResponse) GetApplicationproblemJSON404() *EmailNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r InboundMessagesGetRawResponse) GetApplicationproblemJSON429() *EmailTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r InboundMessagesGetRawResponse) GetApplicationproblemJSON500() *EmailInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r InboundMessagesGetRawResponse) GetApplicationproblemJSON503() *EmailServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r InboundMessagesGetRawResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r InboundMessagesGetRawResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r InboundMessagesGetRawResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r InboundMessagesGetRawResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 // MessagesListResponse200Headers the declared response headers of an HTTP 200 response for MessagesList
@@ -5143,6 +6345,85 @@ func (r TemplatesUpdateResponse) ContentType() string {
 	return ""
 }
 
+// InboundMessagesListWithResponse performs a GET /v1/inbound-messages (the `InboundMessagesList` operationId) request.
+//
+// List the inbound messages. The list has only the stored and parsed messages. It shows no message with the virus verdict `fail`.
+// The order is `receivedAt` descending, then `id` descending.
+// `receivedFrom` is inclusive. `receivedTo` is exclusive. A `receivedFrom` that is not before `receivedTo` gives 400 `invalid_parameter`.
+// The page token is opaque. A token of another operation or with other filters gives 400 `invalid_page_token`.
+// No filter and no item field has an address or a subject.
+// A request with no page token writes an audit entry with the action `email:inbound_message:read`, the actor, the operation name, and the result. The entry has no ID and no content.
+// The service deletes an inbound message 72 hours after `receivedAt` by default.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InboundMessagesListWithResponse(ctx context.Context, params *InboundMessagesListParams, reqEditors ...RequestEditorFn) (*InboundMessagesListResponse, error) {
+	rsp, err := c.InboundMessagesList(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInboundMessagesListResponse(rsp)
+}
+
+// InboundMessagesGetWithResponse performs a GET /v1/inbound-messages/{id} (the `InboundMessagesGet` operationId) request.
+//
+// Get one inbound message with the headers, the text, the HTML, and the list of attachments.
+// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+// `text` and `html` have a maximum of 2 MiB each, in bytes. The service cuts a longer part at a character boundary, and sets `textTruncated` or `htmlTruncated`. The full part is in the raw message.
+// `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
+// The response can be larger than 4 MiB. A client must set its response size limit.
+// A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InboundMessagesGetWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*InboundMessagesGetResponse, error) {
+	rsp, err := c.InboundMessagesGet(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInboundMessagesGetResponse(rsp)
+}
+
+// InboundMessagesGetAttachmentWithResponse performs a GET /v1/inbound-messages/{id}/attachments/{index} (the `InboundMessagesGetAttachment` operationId) request.
+//
+// Get the decoded bytes of one attachment of an inbound message.
+// The response has the content type `application/octet-stream`, `Content-Disposition: attachment` with the RFC 6266 `filename*` form, and `X-Content-Type-Options: nosniff`.
+// The declared content type of the sender is only in `InboundAttachment.contentType`. A consumer must not use it as the content type of a response.
+// The service does not scan the file in this operation. The virus check result is in `verdicts.virus`. Do not offer the download if `verdicts.virus` is not `pass`.
+// File name rule: the service deletes each path part (all text up to the last `/` or `\`), each control character (`\p{Cc}`), each format character (`\p{Cf}`, for example U+202E), each line or paragraph separator (`\p{Zl}` and `\p{Zp}`), and each `"`.
+// The service removes leading dots and trailing dots and spaces.
+// If no text remains, or the name is only dots or a reserved device name (for example `CON`, `NUL`, or `COM1`), the name is `attachment-<index>`. `filename*` uses the RFC 8187 encoding (`UTF-8”<percent-encoded name>`).
+// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+// An unknown index gives 404 `attachment_not_found`.
+// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InboundMessagesGetAttachmentWithResponse(ctx context.Context, id ResourceId, index int32, reqEditors ...RequestEditorFn) (*InboundMessagesGetAttachmentResponse, error) {
+	rsp, err := c.InboundMessagesGetAttachment(ctx, id, index, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInboundMessagesGetAttachmentResponse(rsp)
+}
+
+// InboundMessagesGetRawWithResponse performs a GET /v1/inbound-messages/{id}/raw (the `InboundMessagesGetRaw` operationId) request.
+//
+// Get the raw RFC 5322 bytes of an inbound message.
+// The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) InboundMessagesGetRawWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*InboundMessagesGetRawResponse, error) {
+	rsp, err := c.InboundMessagesGetRaw(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseInboundMessagesGetRawResponse(rsp)
+}
+
 // MessagesListWithResponse performs a GET /v1/messages (the `MessagesList` operationId) request.
 //
 // List the messages. The order is `createdAt` descending, then `id` descending.
@@ -5529,6 +6810,908 @@ func (c *ClientWithResponses) TemplatesUpdateWithResponse(ctx context.Context, i
 		return nil, err
 	}
 	return ParseTemplatesUpdateResponse(rsp)
+}
+
+// ParseInboundMessagesListResponse parses an HTTP response from a InboundMessagesListWithResponse call
+func ParseInboundMessagesListResponse(rsp *http.Response) (*InboundMessagesListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InboundMessagesListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest InboundMessagePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest EmailBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest EmailUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest EmailForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest EmailTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest EmailInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest EmailServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers InboundMessagesListResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers InboundMessagesListResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers InboundMessagesListResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers InboundMessagesListResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 429:
+		var headers InboundMessagesListResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers InboundMessagesListResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers InboundMessagesListResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseInboundMessagesGetResponse parses an HTTP response from a InboundMessagesGetWithResponse call
+func ParseInboundMessagesGetResponse(rsp *http.Response) (*InboundMessagesGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InboundMessagesGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest InboundMessage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest EmailBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest EmailUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest EmailForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest EmailNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest EmailTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest EmailInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest EmailServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers InboundMessagesGetResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers InboundMessagesGetResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers InboundMessagesGetResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers InboundMessagesGetResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers InboundMessagesGetResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers InboundMessagesGetResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers InboundMessagesGetResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers InboundMessagesGetResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseInboundMessagesGetAttachmentResponse parses an HTTP response from a InboundMessagesGetAttachmentWithResponse call
+func ParseInboundMessagesGetAttachmentResponse(rsp *http.Response) (*InboundMessagesGetAttachmentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InboundMessagesGetAttachmentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest EmailBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest EmailUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest EmailForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest EmailNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest EmailTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest EmailInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest EmailServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers InboundMessagesGetAttachmentResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Content-Disposition"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Disposition", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentDisposition = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers InboundMessagesGetAttachmentResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers InboundMessagesGetAttachmentResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers InboundMessagesGetAttachmentResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers InboundMessagesGetAttachmentResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers InboundMessagesGetAttachmentResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers InboundMessagesGetAttachmentResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers InboundMessagesGetAttachmentResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseInboundMessagesGetRawResponse parses an HTTP response from a InboundMessagesGetRawWithResponse call
+func ParseInboundMessagesGetRawResponse(rsp *http.Response) (*InboundMessagesGetRawResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &InboundMessagesGetRawResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest EmailBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest EmailUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest EmailForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest EmailNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest EmailTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest EmailInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest EmailServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers InboundMessagesGetRawResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Content-Disposition"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Disposition", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentDisposition = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers InboundMessagesGetRawResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers InboundMessagesGetRawResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers InboundMessagesGetRawResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers InboundMessagesGetRawResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers InboundMessagesGetRawResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers InboundMessagesGetRawResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers InboundMessagesGetRawResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
 }
 
 // ParseMessagesListResponse parses an HTTP response from a MessagesListWithResponse call

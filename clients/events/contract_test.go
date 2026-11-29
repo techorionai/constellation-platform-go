@@ -8,10 +8,10 @@ import (
 	"github.com/techorionai/constellation-platform-go/clients/events"
 )
 
-// Issue 22 U14: the contract is v0.12.0 and the generated client has the events operations.
+// Issue 22 U14: the contract is v0.13.0 and the generated client has the events operations.
 func TestU14ContractV0120(t *testing.T) {
 	raw, err := os.ReadFile("../../api/openapi/CONTRACTS_VERSION")
-	if err != nil || strings.TrimSpace(string(raw)) != "v0.12.0" {
+	if err != nil || strings.TrimSpace(string(raw)) != "v0.13.0" {
 		t.Fatalf("CONTRACTS_VERSION = %q, %v", raw, err)
 	}
 	// The code compiles only if the generated names exist.

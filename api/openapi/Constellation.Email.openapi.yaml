@@ -9,6 +9,833 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /v1/inbound-messages:
+    get:
+      operationId: InboundMessages_list
+      description: |-
+        List the inbound messages. The list has only the stored and parsed messages. It shows no message with the virus verdict `fail`.
+        The order is `receivedAt` descending, then `id` descending.
+        `receivedFrom` is inclusive. `receivedTo` is exclusive. A `receivedFrom` that is not before `receivedTo` gives 400 `invalid_parameter`.
+        The page token is opaque. A token of another operation or with other filters gives 400 `invalid_page_token`.
+        No filter and no item field has an address or a subject.
+        A request with no page token writes an audit entry with the action `email:inbound_message:read`, the actor, the operation name, and the result. The entry has no ID and no content.
+        The service deletes an inbound message 72 hours after `receivedAt` by default.
+      parameters:
+        - $ref: '#/components/parameters/CursorPageParams.pageToken'
+        - $ref: '#/components/parameters/CursorPageParams.pageSize'
+        - $ref: '#/components/parameters/InboundMessageFilters.receivedFrom'
+        - $ref: '#/components/parameters/InboundMessageFilters.receivedTo'
+      responses:
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundMessagePage'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailForbidden'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailServiceUnavailable'
+      x-required-scopes:
+        - email:inbound:read
+  /v1/inbound-messages/{id}:
+    get:
+      operationId: InboundMessages_get
+      description: |-
+        Get one inbound message with the headers, the text, the HTML, and the list of attachments.
+        The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+        `text` and `html` have a maximum of 2 MiB each, in bytes. The service cuts a longer part at a character boundary, and sets `textTruncated` or `htmlTruncated`. The full part is in the raw message.
+        `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
+        The response can be larger than 4 MiB. A client must set its response size limit.
+        A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+        The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+        The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the inbound message.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundMessage'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailForbidden'
+        '404':
+          description: The resource does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailNotFound'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailServiceUnavailable'
+      x-required-scopes:
+        - email:inbound:read
+  /v1/inbound-messages/{id}/attachments/{index}:
+    get:
+      operationId: InboundMessages_getAttachment
+      description: |-
+        Get the decoded bytes of one attachment of an inbound message.
+        The response has the content type `application/octet-stream`, `Content-Disposition: attachment` with the RFC 6266 `filename*` form, and `X-Content-Type-Options: nosniff`.
+        The declared content type of the sender is only in `InboundAttachment.contentType`. A consumer must not use it as the content type of a response.
+        The service does not scan the file in this operation. The virus check result is in `verdicts.virus`. Do not offer the download if `verdicts.virus` is not `pass`.
+        File name rule: the service deletes each path part (all text up to the last `/` or `\`), each control character (`\p{Cc}`), each format character (`\p{Cf}`, for example U+202E), each line or paragraph separator (`\p{Zl}` and `\p{Zp}`), and each `"`.
+        The service removes leading dots and trailing dots and spaces.
+        If no text remains, or the name is only dots or a reserved device name (for example `CON`, `NUL`, or `COM1`), the name is `attachment-<index>`. `filename*` uses the RFC 8187 encoding (`UTF-8''<percent-encoded name>`).
+        The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+        An unknown index gives 404 `attachment_not_found`.
+        The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+        The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the inbound message.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+        - name: index
+          in: path
+          required: true
+          description: Index of the attachment.
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 199
+      responses:
+        '200':
+          description: The decoded bytes of an attachment.
+          headers:
+            Content-Disposition:
+              required: true
+              description: The value is `attachment` with the RFC 6266 `filename*` form and the RFC 8187 encoding.
+              schema:
+                type: string
+            X-Content-Type-Options:
+              required: true
+              description: The browser must not guess the media type.
+              schema:
+                type: string
+                enum:
+                  - nosniff
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailForbidden'
+        '404':
+          description: The resource does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailNotFound'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailServiceUnavailable'
+      x-required-scopes:
+        - email:inbound:read
+  /v1/inbound-messages/{id}/raw:
+    get:
+      operationId: InboundMessages_getRaw
+      description: |-
+        Get the raw RFC 5322 bytes of an inbound message.
+        The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+        The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
+        The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+        The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the inbound message.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '200':
+          description: The raw RFC 5322 message.
+          headers:
+            Content-Disposition:
+              required: true
+              description: The value is `attachment; filename="<id>.eml"`.
+              schema:
+                type: string
+            X-Content-Type-Options:
+              required: true
+              description: The browser must not guess the media type.
+              schema:
+                type: string
+                enum:
+                  - nosniff
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            message/rfc822:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailForbidden'
+        '404':
+          description: The resource does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailNotFound'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/EmailServiceUnavailable'
+      x-required-scopes:
+        - email:inbound:read
   /v1/messages:
     post:
       operationId: Messages_send
@@ -603,20 +1430,22 @@ paths:
     post:
       operationId: ProviderNotifications_receive
       description: |-
-        Receive one notification from an email provider. The path has the provider key of the service configuration.
+        Receive one notification from an email provider. A notification is a delivery notice or an inbound notice. An inbound notice is about an inbound message. The path has the provider key of the service configuration.
         The operation has no bearer token, because a provider does not send one.
         The service does the checks in this order: the limit of the body size, the rate limit, the provider key, the authenticity, the decode. A step runs only if the earlier steps pass.
         The service checks the authenticity of each request. The configured provider adapter selects the check method.
         The service refuses a request that fails the check with 403 `notification_refused`. The problem does not say which check failed.
         A provider key that the configuration does not have gives the same 403 `notification_refused` as a failed authenticity check. A caller cannot find the configured provider keys.
+        The authenticity check also checks that the notice comes from the configured source of the configured account. The service reads an inbound message only from the configured store location.
         The service never decodes a body before the authenticity check passes.
         The service limits the requests for each source IP address and for each provider key. The limit applies before the service reads the body and before the authenticity check. A limited request gives 429 with `Retry-After`.
         The service refuses a notification that is older than a configured time window. The service keeps the IDs of the notifications that it received for at least that window. A repeated ID gives 204 and changes no state.
-        The operation writes an audit entry with the action `email:provider-notification:receive`, the provider key, the kind of change, the ID of the changed suppression or message, and the result. The actor is `system`. The entry does not have the address in clear text.
+        The operation writes an audit entry with the action `email:provider_notification:receive`, the provider key, the kind of change, the ID of the changed suppression, message, or inbound message, and the result. The actor is `system`. The entry does not have the address in clear text.
         The service writes a security log entry and a metric for each 403 refusal. They have the provider key and the source IP address.
         The body is the raw text of the notification. The service reads the request headers from the HTTP request and gives them with the body to the provider adapter.
         The body has a maximum of 512 KiB, counted in bytes. A larger body gives 413 `content_too_large`.
         A notification that the service cannot decode gives 400 `invalid_notification`.
+        An inbound notice gives 204 after the service stored the notice. The service reads and parses the inbound message later, and does not block the response.
         The response is 204 also for a duplicate notification and for a notification that the service ignores.
         Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
         Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
@@ -3125,6 +3954,24 @@ components:
         pattern: ^[ -~]+$
         minLength: 1
         maxLength: 255
+    InboundMessageFilters.receivedFrom:
+      name: receivedFrom
+      in: query
+      required: false
+      description: Show only messages with `receivedAt` at or after this time.
+      schema:
+        type: string
+        format: date-time
+      explode: false
+    InboundMessageFilters.receivedTo:
+      name: receivedTo
+      in: query
+      required: false
+      description: Show only messages with `receivedAt` before this time.
+      schema:
+        type: string
+        format: date-time
+      explode: false
     MessageFilters.createdFrom:
       name: createdFrom
       in: query
@@ -3422,6 +4269,139 @@ components:
             $ref: '#/components/schemas/FieldError'
           description: Field errors. Only for validation errors.
       description: The principal does not have the permission. The response has the no-store headers.
+    EmailInboundReceivedData:
+      type: object
+      required:
+        - inboundMessageId
+        - recipientCount
+        - sizeBytes
+        - attachmentCount
+        - hasText
+        - hasHtml
+        - isReply
+        - autoSubmitted
+        - verdicts
+      properties:
+        inboundMessageId:
+          allOf:
+            - $ref: '#/components/schemas/EventResourceId'
+          description: ID of the inbound message.
+        recipientCount:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          description: Number of envelope recipients.
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Size of the raw message in bytes.
+        attachmentCount:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 200
+          description: Number of attachments.
+        hasText:
+          type: boolean
+          description: True if the message has a text part.
+        hasHtml:
+          type: boolean
+          description: True if the message has an HTML part.
+        isReply:
+          type: boolean
+          description: True if the message has `In-Reply-To` or `References`.
+        autoSubmitted:
+          type: boolean
+          description: True if the header `Auto-Submitted` is present and not `no` (RFC 3834).
+        verdicts:
+          allOf:
+            - $ref: '#/components/schemas/InboundVerdicts'
+          description: The results of the checks.
+      description: |-
+        Data of the event `email.inbound.received`. The service stored and parsed an inbound message.
+        The service publishes the event only for a message that it stored and parsed, and that has no virus verdict `fail`.
+        The data has no address, no subject, no header value, no `Message-ID`, and no content.
+        A consumer reads the message with `InboundMessages_get` and the scope `email:inbound:read`.
+    EmailInboundReceivedEvent:
+      type: object
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+        - actor
+        - actortype
+      properties:
+        specversion:
+          type: string
+          enum:
+            - '1.0'
+          description: CloudEvents version.
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: ID of the event. Unique for each `source`.
+        source:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: uri-reference
+          description: URI reference of the service that made the event, for example `/helpdesk`.
+        type:
+          allOf:
+            - $ref: '#/components/schemas/EventType'
+          description: Type of the event.
+        time:
+          type: string
+          format: date-time
+          description: Time when the event happened.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: ID of the resource, for example the ticket ID.
+        datacontenttype:
+          type: string
+          enum:
+            - application/json
+          description: Media type of `data`.
+        dataschema:
+          type: string
+          format: uri
+          description: URI of the schema of `data`.
+        data:
+          allOf:
+            - $ref: '#/components/schemas/EmailInboundReceivedData'
+          description: Data of the event.
+        actor:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `sub` of the token: the ID of the principal.'
+        actortype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `actor`.
+        act:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `act` of the token: the agent that acts for the user.'
+        acttype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `act`. Set `act` and `acttype` together, or set neither.
+        traceparent:
+          type: string
+          pattern: ^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$
+          description: W3C trace context (CloudEvents distributed tracing extension).
+      description: The event `email.inbound.received`. The `subject` is `inbound-messages/<id>`. The service publishes it only for a stored and parsed message with no virus verdict `fail`.
     EmailInternalServerError:
       type: object
       required:
@@ -4435,6 +5415,296 @@ components:
         The text has no control character. This includes CR and LF.
         The service gives 422 `validation_failed` for a value with CR, LF, or another control character.
         This rule also applies to the result of a template render of the subject.
+    InboundAddress:
+      type: object
+      required:
+        - address
+      properties:
+        address:
+          allOf:
+            - $ref: '#/components/schemas/EmailAddress'
+          description: The email address.
+        name:
+          allOf:
+            - $ref: '#/components/schemas/InboundHeaderText'
+          description: The display name.
+      description: A mailbox of an inbound message header.
+    InboundAttachment:
+      type: object
+      required:
+        - index
+        - contentType
+        - sizeBytes
+        - inline
+      properties:
+        index:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 199
+          description: Index of the attachment in the order of the MIME parts. Use it with `InboundMessages_getAttachment`.
+        filename:
+          allOf:
+            - $ref: '#/components/schemas/InboundFileName'
+          description: |-
+            Safe file name. The service deletes each path part, each control character, each format character, each line or paragraph separator, and each double quote.
+            It removes leading dots and trailing dots and spaces. If no text remains, or the name is only dots or a reserved device name, the service uses `attachment-<index>`.
+        contentType:
+          type: string
+          minLength: 3
+          maxLength: 255
+          pattern: ^[!#$&^_.+0-9a-z-]+/[!#$&^_.+0-9a-z-]+$
+          description: |-
+            The content type that the sender declared, in lower case and with no parameter.
+            The value is from an unknown sender. A consumer must not use it as the content type of a response.
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Decoded size in bytes.
+        contentId:
+          allOf:
+            - $ref: '#/components/schemas/InboundHeaderText'
+          description: The `Content-ID` of the part.
+        inline:
+          type: boolean
+          description: 'True for `Content-Disposition: inline` with a `Content-ID`.'
+      description: A file attached to an inbound message.
+    InboundFileName:
+      type: string
+      minLength: 1
+      maxLength: 255
+      pattern: ^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}/\\".](?:[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}/\\"]*[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}/\\". ])?$
+      description: |-
+        Safe file name of an attachment.
+        It has no slash, no backslash, no double quote, no control character, no format character, and no line or paragraph separator.
+        It does not start with a dot. It does not end with a dot or a space.
+        The name is never `.` or `..`, and never a reserved device name (for example `CON`, `NUL`, or `COM1`). The pattern does not check the device names. The service does.
+        The pattern uses Unicode property classes. A client must use it in Unicode mode (the `u` flag in ECMAScript).
+    InboundHeaderText:
+      type: string
+      minLength: 1
+      maxLength: 998
+      pattern: ^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+$
+      description: |-
+        Text of a decoded header (RFC 2047), for example a subject or a display name.
+        It has no control character, no format character (for example U+200B or U+202E), and no line or paragraph separator.
+        The pattern uses Unicode property classes. A client must use it in Unicode mode (the `u` flag in ECMAScript). It then gives the same result as Go RE2.
+    InboundMessage:
+      type: object
+      required:
+        - id
+        - receivedAt
+        - recipients
+        - from
+        - autoSubmitted
+        - verdicts
+        - sizeBytes
+        - textTruncated
+        - htmlTruncated
+        - attachments
+      properties:
+        id:
+          allOf:
+            - $ref: '#/components/schemas/ResourceId'
+          description: ID of the inbound message.
+        receivedAt:
+          type: string
+          format: date-time
+          description: Time when the service received the message.
+        recipients:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailAddress'
+          minItems: 1
+          maxItems: 100
+          description: The envelope recipients.
+        from:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboundAddress'
+          maxItems: 100
+          description: The mailboxes of the `From` header. The list is empty if the message has no valid `From` mailbox.
+        sender:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboundAddress'
+          maxItems: 100
+          description: The mailboxes of the `Sender` header.
+        replyTo:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboundAddress'
+          maxItems: 100
+          description: The mailboxes of the `Reply-To` header.
+        to:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboundAddress'
+          maxItems: 100
+          description: The mailboxes of the `To` header.
+        cc:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboundAddress'
+          maxItems: 100
+          description: The mailboxes of the `Cc` header.
+        subject:
+          allOf:
+            - $ref: '#/components/schemas/InboundHeaderText'
+          description: The decoded subject.
+        date:
+          type: string
+          format: date-time
+          description: The time of the `Date` header.
+        messageIdHeader:
+          allOf:
+            - $ref: '#/components/schemas/MessageIdText'
+          description: The `Message-ID` header. It can have a host name or the address of a person.
+        inReplyTo:
+          allOf:
+            - $ref: '#/components/schemas/MessageIdText'
+          description: The `In-Reply-To` header. It can have a host name or the address of a person.
+        references:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageIdText'
+          maxItems: 100
+          description: The IDs of the `References` header. They can have a host name or the address of a person.
+        autoSubmitted:
+          type: boolean
+          description: True if the header `Auto-Submitted` is present and not `no` (RFC 3834).
+        verdicts:
+          allOf:
+            - $ref: '#/components/schemas/InboundVerdicts'
+          description: The results of the checks.
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Size of the raw message in bytes.
+        text:
+          type: string
+          maxLength: 2097152
+          description: The text part as UTF-8. A maximum of 2 MiB in bytes. The number of characters is never more than the number of bytes, so the schema limit is 2097152 characters.
+        html:
+          type: string
+          maxLength: 2097152
+          description: The HTML part as UTF-8. A maximum of 2 MiB in bytes. The content is from an unknown sender. A consumer must sanitize it before it shows it.
+        textTruncated:
+          type: boolean
+          description: True if the service cut `text`. The full part is in the raw message.
+        htmlTruncated:
+          type: boolean
+          description: True if the service cut `html`. The full part is in the raw message.
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboundAttachment'
+          maxItems: 200
+          description: The attachments.
+      description: An inbound message that the service stored and parsed.
+    InboundMessagePage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboundMessageSummary'
+          description: Items of the page.
+        nextPageToken:
+          type: string
+          description: Token for the next page. No value means that this is the last page.
+      description: A page of inbound messages.
+    InboundMessageSummary:
+      type: object
+      required:
+        - id
+        - receivedAt
+        - recipientCount
+        - sizeBytes
+        - attachmentCount
+        - isReply
+        - autoSubmitted
+        - verdicts
+      properties:
+        id:
+          allOf:
+            - $ref: '#/components/schemas/ResourceId'
+          description: ID of the inbound message.
+        receivedAt:
+          type: string
+          format: date-time
+          description: Time when the service received the message.
+        recipientCount:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          description: Number of envelope recipients.
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Size of the raw message in bytes.
+        attachmentCount:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 200
+          description: Number of attachments.
+        isReply:
+          type: boolean
+          description: True if the message has `In-Reply-To` or `References`.
+        autoSubmitted:
+          type: boolean
+          description: True if the header `Auto-Submitted` is present and not `no` (RFC 3834).
+        verdicts:
+          allOf:
+            - $ref: '#/components/schemas/InboundVerdicts'
+          description: The results of the checks.
+      description: An item of the list of inbound messages. It has no address and no subject.
+    InboundVerdict:
+      type: string
+      enum:
+        - pass
+        - fail
+        - gray
+        - none
+        - unavailable
+      description: Result of one check. `none` means no check. `unavailable` means that the check failed to run.
+    InboundVerdicts:
+      type: object
+      required:
+        - spam
+        - virus
+        - spf
+        - dkim
+        - dmarc
+      properties:
+        spam:
+          allOf:
+            - $ref: '#/components/schemas/InboundVerdict'
+          description: Result of the spam check.
+        virus:
+          allOf:
+            - $ref: '#/components/schemas/InboundVerdict'
+          description: Result of the virus check.
+        spf:
+          allOf:
+            - $ref: '#/components/schemas/InboundVerdict'
+          description: Result of the SPF check.
+        dkim:
+          allOf:
+            - $ref: '#/components/schemas/InboundVerdict'
+          description: Result of the DKIM check.
+        dmarc:
+          allOf:
+            - $ref: '#/components/schemas/InboundVerdict'
+          description: Result of the DMARC check.
+      description: The results of the checks of an inbound message. A consumer must not trust a `From` address if `dmarc` is not `pass`.
     Message:
       type: object
       required:
