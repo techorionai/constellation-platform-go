@@ -1,8 +1,11 @@
 package mcpserver
 
 import (
+	"bytes"
 	"encoding/json"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -11,12 +14,21 @@ import (
 // checkArguments validates the arguments against the resolved input schema. On
 // success it returns the arguments with the schema defaults applied. On failure
 // it returns one field error for each bad value.
+//
+// Before the schema check, it refuses each duplicate key (code
+// "duplicate_field") and each key that the object schema does not name (code
+// "unknown_field"). So only keys that the schema names get to json.Unmarshal,
+// which matches the keys of a struct without case. The field errors never have
+// the value of a refused key.
 func checkArguments(rs *jsonschema.Resolved, args json.RawMessage) (json.RawMessage, []FieldError) {
 	v := map[string]any{}
 	if len(args) > 0 && string(args) != "null" {
 		if err := json.Unmarshal(args, &v); err != nil {
 			return nil, []FieldError{{Field: "", Code: "type", Message: "the arguments must be a JSON object"}}
 		}
+	}
+	if fields := refusedKeys(rs.Schema(), args, v); len(fields) > 0 {
+		return nil, fields
 	}
 	var inst any = v
 	if err := rs.ApplyDefaults(&inst); err != nil {
@@ -106,7 +118,7 @@ func fieldErrors(s *jsonschema.Schema, v any, ptr string) []FieldError {
 		sub, known := s.Properties[name]
 		if !known {
 			if s.AdditionalProperties != nil && s.AdditionalProperties.Not != nil {
-				out = append(out, FieldError{Field: child, Code: "additional_property", Message: "the property is not allowed"})
+				out = append(out, FieldError{Field: child, Code: codeUnknownField, Message: messageUnknownField})
 			}
 			continue
 		}
@@ -146,4 +158,155 @@ func errorMessage(err error) string {
 func escapePointer(s string) string {
 	s = strings.ReplaceAll(s, "~", "~0")
 	return strings.ReplaceAll(s, "/", "~1")
+}
+
+const (
+	codeUnknownField    = "unknown_field"
+	codeDuplicateField  = "duplicate_field"
+	messageUnknownField = "the schema does not name this key"
+)
+
+// refusedKeys returns the field errors for the duplicate keys and for the keys
+// that the schema does not name. It returns nil when there is none.
+func refusedKeys(root *jsonschema.Schema, raw json.RawMessage, v map[string]any) []FieldError {
+	var out []FieldError
+	if len(raw) > 0 && string(raw) != "null" {
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.UseNumber()
+		out = duplicateKeys(dec, "", out)
+	}
+	out = unknownKeys(root, root, v, "", out, 0)
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Field < out[j].Field })
+	return out
+}
+
+// duplicateKeys reads one JSON value from the decoder. It adds one field error
+// for each key that an object has more than one time. The input is valid JSON,
+// because the caller decoded it before.
+func duplicateKeys(dec *json.Decoder, ptr string, out []FieldError) []FieldError {
+	tok, err := dec.Token()
+	if err != nil {
+		return out
+	}
+	d, ok := tok.(json.Delim)
+	if !ok {
+		return out
+	}
+	switch d {
+	case '{':
+		seen := map[string]bool{}
+		reported := map[string]bool{}
+		for dec.More() {
+			kt, err := dec.Token()
+			if err != nil {
+				return out
+			}
+			key, _ := kt.(string)
+			if seen[key] && !reported[key] {
+				reported[key] = true
+				out = append(out, FieldError{Field: ptr + "/" + escapePointer(key), Code: codeDuplicateField, Message: "the key is more than once in the object"})
+			}
+			seen[key] = true
+			out = duplicateKeys(dec, ptr+"/"+escapePointer(key), out)
+		}
+	case '[':
+		for i := 0; dec.More(); i++ {
+			out = duplicateKeys(dec, ptr+"/"+strconv.Itoa(i), out)
+		}
+	}
+	_, _ = dec.Token() // The closing delimiter.
+	return out
+}
+
+// maxRefDepth limits the $ref chain and the depth of the schema walk.
+const maxRefDepth = 64
+
+// deref follows the local $ref of a schema. It returns the schema itself when
+// it cannot resolve the reference.
+func deref(root, s *jsonschema.Schema) *jsonschema.Schema {
+	for range maxRefDepth {
+		if s == nil || s.Ref == "" {
+			return s
+		}
+		var next *jsonschema.Schema
+		switch ref := s.Ref; {
+		case ref == "#":
+			next = root
+		case strings.HasPrefix(ref, "#/$defs/"):
+			next = root.Defs[unescapePointer(strings.TrimPrefix(ref, "#/$defs/"))]
+		case strings.HasPrefix(ref, "#/definitions/"):
+			next = root.Definitions[unescapePointer(strings.TrimPrefix(ref, "#/definitions/"))]
+		}
+		if next == nil {
+			return s
+		}
+		s = next
+	}
+	return s
+}
+
+func unescapePointer(s string) string {
+	s = strings.ReplaceAll(s, "~1", "/")
+	return strings.ReplaceAll(s, "~0", "~")
+}
+
+// unknownKeys adds one field error for each key of an object that the object
+// schema does not name. It checks each level that the schema describes.
+func unknownKeys(root, s *jsonschema.Schema, v any, ptr string, out []FieldError, depth int) []FieldError {
+	s = deref(root, s)
+	if s == nil || depth > maxRefDepth {
+		return out
+	}
+	switch val := v.(type) {
+	case map[string]any:
+		closed := s.AdditionalProperties != nil && s.AdditionalProperties.Not != nil
+		open := s.AdditionalProperties != nil && !closed
+		check := !open && (closed || len(s.Properties) > 0)
+		names := make([]string, 0, len(val))
+		for name := range val {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			child := ptr + "/" + escapePointer(name)
+			if sub, known := s.Properties[name]; known {
+				out = unknownKeys(root, sub, val[name], child, out, depth+1)
+				continue
+			}
+			if matchesPattern(s, name) {
+				continue
+			}
+			if open {
+				out = unknownKeys(root, s.AdditionalProperties, val[name], child, out, depth+1)
+				continue
+			}
+			if check {
+				out = append(out, FieldError{Field: child, Code: codeUnknownField, Message: messageUnknownField})
+			}
+		}
+	case []any:
+		for i, item := range val {
+			sub := s.Items
+			if i < len(s.PrefixItems) {
+				sub = s.PrefixItems[i]
+			} else if i < len(s.ItemsArray) {
+				sub = s.ItemsArray[i]
+			}
+			if sub != nil {
+				out = unknownKeys(root, sub, item, ptr+"/"+strconv.Itoa(i), out, depth+1)
+			}
+		}
+	}
+	return out
+}
+
+// matchesPattern reports whether a key matches a patternProperties pattern of
+// the schema. A pattern that does not compile does not match.
+func matchesPattern(s *jsonschema.Schema, key string) bool {
+	for pat := range s.PatternProperties {
+		if re, err := regexp.Compile(pat); err == nil && re.MatchString(key) {
+			return true
+		}
+	}
+	return false
 }

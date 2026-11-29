@@ -49,6 +49,9 @@ func AddTool[In, Out any](s *Server, spec ToolSpec, h func(ctx context.Context, 
 	if inSchema.Type != "object" {
 		return fmt.Errorf(`mcpserver: tool %q: input schema must have type "object"`, spec.Name)
 	}
+	if err := checkSchemaFields(inSchema, reflect.TypeFor[In]()); err != nil {
+		return fmt.Errorf("mcpserver: tool %q: input schema %w", spec.Name, err)
+	}
 	inResolved, err := inSchema.Resolve(nil)
 	if err != nil {
 		return fmt.Errorf("mcpserver: tool %q: input schema: %w", spec.Name, err)
