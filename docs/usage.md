@@ -47,6 +47,9 @@ go get github.com/techorionai/constellation-platform-go@vX.Y.Z
 | [`mcpserver`](#mcpserver) | MCP server with scoped tools, link templates, and RFC 9728 metadata. |
 | [`manifest`](#manifest) | Publish the permission manifest of a service at startup. |
 | [`eventtypes`](#eventtypes) | Check and register the event types of a service at startup. |
+| [`webhook`](#webhook) | Standard Webhooks signing, secrets, backoff, and result classification. |
+| [`egress`](#egress) | HTTP client that refuses internal addresses and follows no redirect. |
+| [`celexpr`](#celexpr) | CEL filter expressions with size and cost limits. |
 | [`resources/test/containers`](#resourcestestcontainers) | Start PostgreSQL and Valkey containers in tests. |
 | [`resources/test/issuer`](#resourcestestissuer) | Test token issuer with a JWKS endpoint. |
 | [`resources/test/mock`](#resourcestestmock) | Mocks of ports. |
@@ -2396,6 +2399,77 @@ Rules and limits:
 - No log record and no span attribute has a `dataSchema` or a `description`.
 - Metric `constellation.events.register` (counter, unit `{attempt}`) has the attribute `outcome`.
 - The package does not import `net/http` or an adapter.
+
+## webhook
+
+Purpose: sign and verify outgoing webhooks with the Standard Webhooks scheme. It also has the retry backoff and the classification of a delivery result.
+
+Import path: `github.com/techorionai/constellation-platform-go/webhook`
+
+- `webhook.GenerateSecret()` returns `whsec_` and the standard base64 of 32 random bytes. `webhook.ParseSecret(s)` accepts `whsec_` and a base64 key of 24 to 64 bytes. It returns `ErrInvalidSecret` for other values. The error text has no secret. `Secret` prints as `webhook.Secret(redacted)` with `%v`, `%#v`, and in `log/slog`.
+- `webhook.Sign(id, ts, body, secrets...)` returns the value of the `webhook-signature` header: one `v1,<base64 HMAC-SHA256>` item for each secret, separated by one space, over `<id>.<unix seconds>.<body>`. The `id` must match `^[A-Za-z0-9_-]{1,128}$`. Use more than one secret during the grace time of a secret rotation.
+- The constants `webhook.HeaderID` (`webhook-id`), `webhook.HeaderTimestamp` (`webhook-timestamp`), and `webhook.HeaderSignature` (`webhook-signature`) are the header names.
+- `webhook.Verify(h, body, now, tolerance, secrets...)` is the receiver side. `webhook.DefaultTolerance` is 5 minutes. It compares with `hmac.Equal` and ignores an item with a version other than `v1`.
+
+| Error | Cause |
+| ----- | ----- |
+| `ErrMissingHeader` | A header is missing or empty. |
+| `ErrTimestamp` | The timestamp is not a decimal integer of Unix seconds, or is outside `now` plus or minus the tolerance. |
+| `ErrSignature` | No `v1` signature matches. |
+
+- `webhook.Backoff{Initial, Max}.Next(attempt, rnd)` returns the wait time before a retry. `rnd` returns a value in `[0, 1)`, for example `rand.Float64`. The base is `min(Initial * 2^(attempt-1), Max)`. The result is from 50 % to 100 % of the base. Defaults: `Initial` 5 s and `Max` 1 h. An attempt of less than 1 is attempt 1.
+- `webhook.Classify(status, header, err, now)` returns a `Result` with `Outcome` (`Success`, `Retry`, `Gone`), `ErrorKind`, and `RetryAfter`. A non-nil `err` gives `Retry` with `egress.Kind(err)`. A 2xx status gives `Success`. A 410 gives `Gone`. A 3xx gives `Retry` with `redirect`. A 429 or a 503 gives `Retry` with `http_status` and reads `Retry-After` (1 s to 1 h). Other statuses give `Retry` with `http_status`. `RetryAfter` 0 means "use the backoff". The caller limits `RetryAfter` to `Backoff.Max`.
+
+```go
+sig, err := webhook.Sign(msgID, now, body, current, previous)
+req.Header.Set(webhook.HeaderID, msgID)
+req.Header.Set(webhook.HeaderTimestamp, strconv.FormatInt(now.Unix(), 10))
+req.Header.Set(webhook.HeaderSignature, sig)
+```
+
+## egress
+
+Purpose: an HTTP client for URLs that a user gives. It refuses internal addresses after DNS resolution, follows no redirect, and uses no proxy.
+
+Import path: `github.com/techorionai/constellation-platform-go/egress`
+
+- `egress.NewClient(policy, options)` returns an `*http.Client`. The dialer checks the IP of each connection in its `ControlContext` function, after DNS resolution and for each IP that the dialer tries. This stops DNS rebinding. `Transport.Proxy` is `nil`, so `HTTP_PROXY` has no effect. `CheckRedirect` returns `http.ErrUseLastResponse`, so the caller gets the 3xx response. TLS is 1.2 or later with the system roots.
+- `egress.Options` fields: `DialTimeout` (5 s), `TLSHandshakeTimeout` (5 s), `Timeout` (15 s, total), `ResponseHeaderTimeout` (10 s), `MaxIdleConns` (100), and `MeterProvider` (default `otel.GetMeterProvider()`). A zero value gives the default.
+- `egress.Drain(resp)` reads at most 64 KiB of the body and closes it.
+- `egress.CheckURL(raw, policy, allowHTTP)` is the early check, for example when a user creates a webhook. It returns `ErrInvalidURL` for a URL of more than 2048 characters, a URL that does not parse or is not absolute, a scheme other than `https` (or `http` with `allowHTTP`), no host, user info, or a fragment. An IP literal that the policy refuses, and the host `localhost` and names under `.localhost`, give `ErrAddressRefused` (the last two unless `127.0.0.1` is in `Allowed`). The check at connect time is the real protection.
+- `egress.Kind(err)` returns `timeout`, `address_refused`, `tls`, or `connection`.
+- `egress` makes no trace span and adds no `otelhttp` transport, because `otelhttp` writes the full URL in a span attribute and a webhook URL can hold a token of the receiver. The caller can make its own span with no URL.
+- `egress` writes no log. An error never has the URL.
+
+`Policy` has `AllowPrivate` and `Allowed []netip.Prefix`. `Policy.Check` removes the IPv6 zone, then changes an IPv4-mapped address (`::ffff:0:0/96`) and a NAT64 address (`64:ff9b::/96`) to the embedded IPv4 address, and applies the rules of the address groups to the result.
+
+| Group | Addresses | Rule |
+| ----- | --------- | ---- |
+| 1. Always refused | `0.0.0.0/8`, `::`, `224.0.0.0/4`, `ff00::/8`, `240.0.0.0/4` and `255.255.255.255`, `::/96`, 6to4 `2002::/16`, Teredo `2001::/32`, `64:ff9b:1::/48`, site-local `fec0::/10`, and the metadata addresses `169.254.169.254`, `fd00:ec2::254`, and `100.100.100.200` | No setting accepts them. |
+| 1. Loopback and link-local | `127.0.0.0/8`, `::1`, `169.254.0.0/16`, `fe80::/10` (without the metadata addresses) | Refused. Only an address in `Allowed` is accepted. `AllowPrivate` does not accept them. |
+| 2. Private | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `fc00::/7`, `198.18.0.0/15`, `192.0.0.0/24`, `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32` | Refused unless `AllowPrivate` or the address is in `Allowed`. |
+| 3. Other | All other addresses | Accepted. |
+
+`Allowed` accepts only loopback, link-local, and group 2 addresses that are not metadata addresses. Thus `Allowed` = `0.0.0.0/0` does not accept `0.0.0.0`, multicast, broadcast, or `240.0.0.0/4`. The sources are the OWASP SSRF prevention cheat sheet and the RFC 6890 special-purpose registries.
+
+Metric `constellation.egress.refused` (counter, unit `{connection}`, attribute `reason`: `always` or `private`). It has no host and no URL.
+
+## celexpr
+
+Purpose: compile and run CEL filter expressions with limits.
+
+Import path: `github.com/techorionai/constellation-platform-go/celexpr`
+
+- `celexpr.NewEnv(vars...)` makes an environment with the standard CEL macros and functions only. `celexpr.MapVar(name)` makes a variable of type `map(string, dyn)`. `celexpr.StringVar(name)` makes a string variable.
+- `celexpr.Compile(env, expr, limits)` checks `len(expr)` in bytes (`MaxExpressionBytes`, default 4096), then parses with the recursion limit (`MaxRecursion`, default 32) and type-checks. The result type must be `bool` or `dyn`. All errors are `*celexpr.CompileError` with a message of at most 512 characters.
+- `Program.Eval(ctx, vars)` runs with the cost limit (`CostLimit`, default 10000) and stops when `ctx` ends. It returns an error if the result is not `bool` or the expression reads a key that does not exist. Use `has(...)` to test for a key.
+- The package writes no log and no metric. The module of the CEL library is `cel.dev/cel-go`.
+
+```go
+env, _ := celexpr.NewEnv(celexpr.MapVar("event"))
+prg, err := celexpr.Compile(env, `event.type.startsWith("user.")`, celexpr.Limits{})
+ok, err := prg.Eval(ctx, map[string]any{"event": eventMap})
+```
 
 ## mcpserver
 
