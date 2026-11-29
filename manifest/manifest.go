@@ -28,7 +28,8 @@ var (
 	// failed. The caller can retry.
 	ErrUnavailable = errors.New("manifest: registry unavailable")
 	// ErrRejected means that the registry refused the request with a fixed 4xx
-	// status that a retry cannot fix, for example 400, 404, or 409.
+	// status, or a response above the size limit. A retry cannot fix it. For
+	// example 400, 404, or 409.
 	ErrRejected = errors.New("manifest: publish rejected")
 )
 

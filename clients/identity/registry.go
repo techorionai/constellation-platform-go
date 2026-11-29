@@ -37,6 +37,7 @@ func NewManifestRegistry(c *ClientWithResponses) *ManifestRegistry {
 //	429, 503 with Retry-After,
 //	token unavailable with a wait time     *manifest.UnavailableError (see manifest.RetryAfter)
 //	other 4xx                              manifest.ErrRejected
+//	response above the size limit          manifest.ErrRejected (also matches ErrResponseTooLarge). Do not retry.
 //	invalid_client, invalid_scope,
 //	unauthorized_client from the token
 //	endpoint                               manifest.ErrDenied
@@ -104,6 +105,11 @@ func invalidError(p *UnprocessableContent) error {
 }
 
 func mapRequestError(err error) error {
+	// A response above the limit is permanent for the configuration. A retry
+	// with the same limit gets the same body, so the error is not retryable.
+	if errors.Is(err, ErrResponseTooLarge) {
+		return fmt.Errorf("%w: %w", manifest.ErrRejected, err)
+	}
 	var oe *auth.OAuthError
 	if errors.As(err, &oe) {
 		switch oe.Code {

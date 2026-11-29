@@ -37,10 +37,11 @@ func NewEventTypeRegistry(c *ClientWithResponses) *EventTypeRegistry {
 //	422                                    *eventtypes.InvalidError (code and field errors of the problem)
 //	401, 403                               eventtypes.ErrDenied
 //	408, 429, 5xx, network error,
-//	token unavailable, response too large  eventtypes.ErrUnavailable
+//	token unavailable                      eventtypes.ErrUnavailable
 //	429, 503 with Retry-After,
 //	token unavailable with a wait time     *eventtypes.UnavailableError (see eventtypes.RetryAfter)
 //	other 4xx                              eventtypes.ErrRejected
+//	response above the size limit          eventtypes.ErrRejected (also matches ErrResponseTooLarge). Do not retry.
 //	invalid_client, invalid_scope,
 //	unauthorized_client from the token
 //	endpoint                               eventtypes.ErrDenied
@@ -127,6 +128,11 @@ func invalidError(p *UnprocessableContent) error {
 }
 
 func mapRequestError(err error) error {
+	// A response above the limit is permanent for the configuration. A retry
+	// with the same limit gets the same body, so the error is not retryable.
+	if errors.Is(err, ErrResponseTooLarge) {
+		return fmt.Errorf("%w: %w", eventtypes.ErrRejected, err)
+	}
 	var oe *auth.OAuthError
 	if errors.As(err, &oe) {
 		switch oe.Code {
@@ -136,7 +142,7 @@ func mapRequestError(err error) error {
 		return fmt.Errorf("%w: token endpoint returned %s", eventtypes.ErrUnavailable, oe.Code)
 	}
 	// This covers auth.ErrTokenUnavailable, auth.ErrBadTokenResponse, a network
-	// error, a time out, and ErrResponseTooLarge. The wait time of the token
+	// error, and a time out. The wait time of the token
 	// endpoint goes on.
 	ra, _ := auth.RetryAfter(err)
 	return &eventtypes.UnavailableError{Cause: err, RetryAfter: ra}

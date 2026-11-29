@@ -283,7 +283,7 @@ func TestU16RegistryErrors(t *testing.T) {
 				}
 			}
 		}, check: func(t *testing.T, err error) {
-			if !errors.Is(err, identity.ErrResponseTooLarge) || !errors.Is(err, manifest.ErrUnavailable) {
+			if !errors.Is(err, identity.ErrResponseTooLarge) || !errors.Is(err, manifest.ErrRejected) || errors.Is(err, manifest.ErrUnavailable) {
 				t.Fatalf("err = %v", err)
 			}
 		}},

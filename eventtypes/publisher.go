@@ -98,7 +98,7 @@ func NewPublisher(r Registry, reg Registration, opts ...Option) *Publisher {
 //   - the validation error when the registration is not valid. Run sends no
 //     request.
 //   - [ErrRejected] (wrapped) when the registry refuses the request with a fixed
-//     4xx status. Run does not retry, because the result stays the same.
+//     4xx status, or when the response is above the size limit. Run does not retry, because the result stays the same.
 //   - ctx.Err() when ctx ends.
 //
 // With [ErrDenied] and [ErrUnavailable], Run retries with backoff. An operator
