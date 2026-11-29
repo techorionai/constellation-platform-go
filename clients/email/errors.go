@@ -172,8 +172,13 @@ func RequestError(err error) error {
 	if errors.Is(err, context.Canceled) {
 		return &Error{kind: context.Canceled, cause: err}
 	}
-	// This covers auth.ErrTokenUnavailable, a network error, a time out, and
-	// ErrResponseTooLarge. The wait time of the token endpoint goes on.
+	// A response above the limit is permanent for the configuration. A retry
+	// with the same limit gets the same body, so the error is not retryable.
+	if errors.Is(err, ErrResponseTooLarge) {
+		return &Error{kind: ErrRejected, cause: err}
+	}
+	// This covers auth.ErrTokenUnavailable, a network error, and a time out.
+	// The wait time of the token endpoint goes on.
 	e := &Error{kind: ErrUnavailable, cause: err}
 	if d, ok := auth.RetryAfter(err); ok && d > 0 {
 		e.RetryAfter, e.HasRetryAfter = d, true

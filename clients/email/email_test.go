@@ -37,9 +37,9 @@ func newClient(t *testing.T, url string, ts auth.TokenSource, opts ...email.Opti
 const messageJSON = `{"id":"11111111-1111-4111-8111-111111111111","app":"demo","status":"queued","from":"a@example.com","to":["b@example.com"],"subject":"s","sendAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}`
 
 // U1: the contract version and the generated names.
-func TestU1ContractV0120(t *testing.T) {
+func TestU1ContractV0130(t *testing.T) {
 	raw, err := os.ReadFile("../../api/openapi/CONTRACTS_VERSION")
-	if err != nil || strings.TrimSpace(string(raw)) != "v0.12.0" {
+	if err != nil || strings.TrimSpace(string(raw)) != "v0.13.0" {
 		t.Fatalf("CONTRACTS_VERSION = %q, %v", raw, err)
 	}
 	// The code compiles only if the generated names exist.
@@ -58,6 +58,11 @@ func TestU1ContractV0120(t *testing.T) {
 	_ = (*email.ClientWithResponses).SuppressionsLookupWithResponse
 	_ = (*email.ClientWithResponses).SuppressionsCreateWithResponse
 	_ = (*email.ClientWithResponses).SuppressionsDeleteWithResponse
+	_ = (*email.ClientWithResponses).InboundMessagesListWithResponse
+	_ = (*email.ClientWithResponses).InboundMessagesGetWithResponse
+	_ = (*email.ClientWithResponses).InboundMessagesGetRawWithResponse
+	_ = (*email.ClientWithResponses).InboundMessagesGetAttachmentWithResponse
+	_ = []email.InboundAddress(email.InboundMessage{}.From)
 	key := "k"
 	_ = email.MessagesSendParams{IdempotencyKey: &key}
 	var r email.MessagesSendResponse
@@ -189,6 +194,8 @@ func TestU4ErrorMap(t *testing.T) {
 		{name: "403", status: 403, want: email.ErrDenied},
 		{name: "404 message", status: 404, code: "message_not_found", want: email.ErrNotFound},
 		{name: "404 template", status: 404, code: "template_not_found", want: email.ErrNotFound},
+		{name: "404 inbound", status: 404, code: "inbound_message_not_found", want: email.ErrNotFound},
+		{name: "404 attachment", status: 404, code: "attachment_not_found", want: email.ErrNotFound},
 		{name: "409 in progress", status: 409, code: "idempotency_request_in_progress", header: map[string]string{"Retry-After": "7"}, want: email.ErrIdempotencyInProgress, wait: 7 * time.Second, hasRA: true},
 		{name: "409 in progress no header", status: 409, code: "idempotency_request_in_progress", want: email.ErrIdempotencyInProgress},
 		{name: "409 template key", status: 409, code: "template_key_taken", want: email.ErrConflict},
@@ -269,7 +276,7 @@ func TestU4ErrorMap(t *testing.T) {
 		{"token unavailable wait", &auth.UnavailableError{Err: auth.ErrTokenUnavailable, RetryAfter: 9 * time.Second}, email.ErrUnavailable, 9 * time.Second, true},
 		{"canceled", context.Canceled, context.Canceled, 0, false},
 		{"network", errors.New("dial tcp: refused"), email.ErrUnavailable, 0, false},
-		{"too large", email.ErrResponseTooLarge, email.ErrUnavailable, 0, false},
+		{"too large", email.ErrResponseTooLarge, email.ErrRejected, 0, false},
 	} {
 		got := email.RequestError(rc.err)
 		if !errors.Is(got, rc.want) {
@@ -319,7 +326,7 @@ func TestU5RedirectAndLimit(t *testing.T) {
 	t.Cleanup(big.Close)
 	_, err = newClient(t, big.URL, okTokens()).MessagesGetWithResponse(context.Background(), email.ResourceId{})
 	got = email.RequestError(err)
-	if !errors.Is(got, email.ErrUnavailable) || !errors.Is(got, email.ErrResponseTooLarge) {
+	if !errors.Is(got, email.ErrRejected) || errors.Is(got, email.ErrUnavailable) || !errors.Is(got, email.ErrResponseTooLarge) {
 		t.Errorf("err = %v", got)
 	}
 }
@@ -352,13 +359,13 @@ func TestU7MaxResponseBytes(t *testing.T) {
 
 // U8: no provider name in the client code.
 func TestU8NoProviderNames(t *testing.T) {
-	re := regexp.MustCompile(`(?i)\b(ses|sns|smtp|aws|amazon|x-amz)\b|ProviderNotification|ProviderKey`)
+	re := regexp.MustCompile(`(?i)\b(ses|sns|s3|smtp|aws|amazon|x-amz)\b|ProviderNotification|ProviderKey`)
 	files, err := filepath.Glob("*.go")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("files %v, %v", files, err)
 	}
 	for _, f := range files {
-		if f == "email_test.go" || f == "integration_test.go" {
+		if f == "email_test.go" || f == "inbound_test.go" || f == "integration_test.go" {
 			continue // The tests name the terms to scan for.
 		}
 		b, err := os.ReadFile(f) //nolint:gosec // The file names come from the package folder.

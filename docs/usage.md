@@ -2244,7 +2244,7 @@ Rules and limits:
 
 ## clients/email
 
-Purpose: the client of the email service API. It sends email and reads messages, templates, sender rules, and suppressions. It has 15 operations.
+Purpose: the client of the email service API. It sends email and reads messages, templates, sender rules, suppressions, and inbound messages. It has 19 operations.
 
 Import path: `github.com/techorionai/constellation-platform-go/clients/email`
 
@@ -2296,7 +2296,9 @@ The generated methods return no error for a 4xx or a 5xx result. `email.Response
 | Other 422 | `email.ErrInvalid` |
 | 408, 429, 5xx | `email.ErrUnavailable`, with a wait time for a 429 or a 503 with `Retry-After` |
 | Other 4xx, and 3xx (the client does not follow a redirect) | `email.ErrRejected` |
-| Network error, `email.ErrResponseTooLarge`, `auth.ErrTokenUnavailable` | `email.ErrUnavailable`, with a wait time if the token source gives one |
+| Network error, `auth.ErrTokenUnavailable` | `email.ErrUnavailable`, with a wait time if the token source gives one |
+| `email.ErrResponseTooLarge` | `email.ErrRejected`, and `errors.Is(err, email.ErrResponseTooLarge)` stays true. Do not retry. Set `WithMaxResponseBytes` |
+| 404 `inbound_message_not_found` or 404 `attachment_not_found` | `email.ErrNotFound`. `Error.Code` has the code. Do not retry a 404 |
 | OAuth error `invalid_client`, `invalid_scope`, or `unauthorized_client` from the token source | `email.ErrDenied` |
 | `context.Canceled` | An `*email.Error` that wraps `context.Canceled`, not `email.ErrUnavailable`. Do not retry |
 | Other request error | `email.ErrUnavailable` |
@@ -2309,7 +2311,18 @@ Rules and limits:
 - A send needs an `Idempotency-Key` header for a safe retry. Use the same key and the same body for a retry. A different body with the same key gives `email.ErrIdempotencyKeyReused`.
 - The caller gives the scopes. The client asks for the audience `email`. The package imports the port `auth.TokenSource`, not the adapter `auth/clientcred`.
 - The client does not follow redirects, because a redirect target must not get the token.
-- The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB. A template has `text` and `html` of 1 MiB each. JSON escape characters can make the body of a template larger than 2 MiB, up to 12 MiB. A template reader sets a larger limit or a small `pageSize`. A larger body gives the error `email.ErrResponseTooLarge`.
+- The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB. A template has `text` and `html` of 1 MiB each. JSON escape characters can make the body of a template larger than 2 MiB, up to 12 MiB. A template reader sets a larger limit or a small `pageSize`. A larger body gives the error `email.ErrResponseTooLarge`, which maps to `email.ErrRejected`. A retry with the same limit gets the same body, so do not retry it.
+- Inbound messages: the 4 operations `InboundMessagesList`, `InboundMessagesGet`, `InboundMessagesGetRaw`, and `InboundMessagesGetAttachment` read the messages that the email service received. The caller needs the role `inbound_reader`, which has the scope `email:inbound:read`. A reader sees only available messages. A message that is not available, or a message that the service deleted after the 72 hour retention, gives 404 `inbound_message_not_found`. An attachment index that does not exist gives 404 `attachment_not_found`. Do not retry a 404.
+- Inbound response limits: a reader of inbound messages sets `WithMaxResponseBytes(64 << 20)`. `InboundMessagesGet` has a maximum of about 30 MiB, because `text` and `html` have 2 MiB each in bytes and JSON escape characters can make each of them 12 MiB. `InboundMessagesGetRaw` has a maximum of 40 MB. `InboundMessagesGetAttachment` is smaller than the raw message.
+- Timeout and memory: `Config.Timeout` (default `10s`) includes the read of the full body. A reader of raw messages and attachments sets a larger `EMAIL__TIMEOUT` or uses a second client. The `*WithResponse` methods read the full body into memory. The methods of `Client` give the `*http.Response`, and the caller can stream the body.
+- Content types: `InboundMessagesGetRaw` returns `message/rfc822`. `InboundMessagesGetAttachment` returns `application/octet-stream`.
+- `from` is a list of 0 to 100 `InboundAddress`. The list is empty if the message has no valid `From` mailbox. Do not trust `from` if `verdicts.dmarc` is not `pass`.
+- `verdicts.virus` has the values `pass`, `fail`, `gray`, `none`, and `unavailable`. Do not offer an attachment if `verdicts.virus` is not `pass`.
+- `contentType` of an attachment is the type that the sender declared. It is from an unknown sender. Do not use it as the content type of a response.
+- Relay of bytes: a consumer that sends the bytes of `InboundMessagesGetRaw` or `InboundMessagesGetAttachment` to a browser sets its own headers. It sets `Content-Type` to a fixed safe value, for example `application/octet-stream`. It sets `X-Content-Type-Options: nosniff` and `Content-Disposition: attachment`. It does not let the server sniff the type, because HTML bytes can then run as a page on the origin of the consumer.
+- `text` and `html` have a maximum of 2 MiB in bytes. The content is from an unknown sender. Sanitize `html` before you show it. The HTML sanitize rule of the contract applies to the service output, and the client does not change the data.
+- The client does not check the patterns and length limits of the contract. The service enforces them.
+- Audit: each read of an inbound message by one of the 4 operations leaves the audit entry `email:inbound_message:read` in the email service. The client has no code for it.
 - The email provider is a setting of the email service and not of the caller. The client has no provider type, field, or name.
 - The client does not have the operation that an email provider calls to send delivery notifications. A service never calls it.
 - The update steps of the generated client are the same as for `clients/identity`. Copy the 3 OpenAPI files of the new tag.
