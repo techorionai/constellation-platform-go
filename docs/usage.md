@@ -1551,7 +1551,7 @@ Environment variables: None. The functions take the raw valkey-go client (`kv.Ra
 | `NewTrimPurger(c, app, opts...)` | Implements `retention.Purger`. `XTRIM events.stream:<app> MINID <ms>-0`. The option `WithFamily(streams.Audit)` trims the audit stream. |
 | `AuditApps(ctx, c)` | The sorted registered apps that have an audit stream. See the section "Audit streams". |
 | `RegisterAuditApp(ctx, c, app)`, `UnregisterAuditApp(ctx, c, app)` | `SADD` or `SREM` of `audit.apps`. Use the client of the provisioner (the Valkey admin). An invalid app gives an error and no command. |
-| `ACLSelectors(app)` | The text of the two ACL selectors. It panics if `app` does not match the app name pattern. `NewPublisher` and `NewTrimPurger` also panic for an invalid `app`. |
+| `ACLSelectors(app, access...)`, `ConsumeStreams(apps...)`, `ConsumeAllStreams()`, `ReadStreams(apps...)` | The text of the ACL selectors for the event streams. See "ACL selectors". They panic if `app` does not match the app name pattern. `NewPublisher` and `NewTrimPurger` also panic for an invalid `app`. |
 | `AuditProducerSelectors(app)`, `AuditReaderSelectors()` | The text of the audit ACL selectors. See the section "Audit streams". |
 
 - `Claim` sends `XAUTOCLAIM` and keeps the returned cursor between calls. The cursor starts again at `0-0` when the scan ends. Then it reads the delivery count of each claimed message with `XPENDING`.
@@ -1560,17 +1560,52 @@ Environment variables: None. The functions take the raw valkey-go client (`kv.Ra
 
 ### ACL selectors
 
-Each service user keeps `~<svc>:*` and gets two selectors. The text is the result of `ACLSelectors("<svc>")`. The deploy files copy this text.
+`ACLSelectors(app, access...)` gives the selectors of a service user for the event streams. Each service user keeps `~<svc>:*`. The deploy files copy the text. The options name the streams that the service uses.
+
+| Option | Selector | Use it for |
+| ------ | -------- | ---------- |
+| None | `(~events.stream:<svc> +xadd +xtrim)` | The producer selector. It is always the first selector. It lets the service write and trim its own stream only. |
+| `ConsumeStreams(apps...)` | `(~events.stream:<a> ... <consumer commands>)` | A service that consumes the streams of the named apps. |
+| `ConsumeAllStreams()` | `(~events.stream:* <consumer commands>)` | The events service only. It consumes the stream of each registered app. |
+| `ReadStreams(apps...)` | `(%R~events.stream:<a> ... +xrange +xinfo\|stream)` | A service that only reads a stream, for example the revocation listener (`ReadStreams("identity")`). |
+
+The consumer commands are `+xreadgroup +xack +xautoclaim +xpending +xinfo|groups +xinfo|stream +xinfo|consumers +xgroup|create +xgroup|createconsumer +xgroup|delconsumer +xrange`.
+
+Text rules: the selectors come in the order producer, consumer, reader. The key patterns of a selector are sorted and have no duplicates. `ConsumeAllStreams()` replaces the patterns of `ConsumeStreams`. A `ReadStreams` app that a consumer pattern covers is not in the reader selector. If no app is left, the reader selector is not in the text. The options panic for an app name that does not match the app name pattern.
+
+The selectors of each service:
 
 ```txt
-(~events.stream:<svc> +xadd +xtrim)
-(~events.stream:* +xreadgroup +xack +xautoclaim +xpending +xinfo|groups +xinfo|stream +xinfo|consumers +xgroup|create +xgroup|createconsumer +xgroup|delconsumer +xrange)
+identity: (~events.stream:identity +xadd +xtrim)
+audit:    (~events.stream:audit +xadd +xtrim)
+helpdesk: (~events.stream:helpdesk +xadd +xtrim) (%R~events.stream:identity +xrange +xinfo|stream)
+email:    (~events.stream:email +xadd +xtrim) (%R~events.stream:identity +xrange +xinfo|stream)
+events:   (~events.stream:events +xadd +xtrim) (~events.stream:* +xreadgroup +xack +xautoclaim +xpending +xinfo|groups +xinfo|stream +xinfo|consumers +xgroup|create +xgroup|createconsumer +xgroup|delconsumer +xrange)
 ```
 
-- The first selector lets the service write and trim its own stream only. A service cannot add events to the stream of another app, so it cannot forge events of another app.
-- The second selector lets the service consume all streams.
-- Limit: the ACL cannot isolate consumer groups. A service can acknowledge or claim messages of the group of another service on any stream, and it can delete a consumer of another group. All services are platform code, and they cannot forge events. The handler counter of each group shows unexpected acknowledgements.
-- `containers.ValkeyACLEvents()` adds the two selectors to a test user.
+| Service | Option |
+| ------- | ------ |
+| identity, audit | None |
+| helpdesk, email | `ReadStreams("identity")` |
+| events | `ConsumeAllStreams()` |
+
+- A service cannot add events to the stream of another app, so it cannot forge events of another app.
+- `%R~` gives read access to the key only. A wider command list cannot make a reader write the stream.
+- Limit of group isolation: the group name is an argument and not a key, and Valkey ACL has no rule for argument values. The controls are these 3. First, consumer group commands only on the streams that the service consumes. Second, the group name check of `NewGroup`. Third, the handler counter of each group. Only the events service has consumer group commands on `events.stream:*`. Thus no other service can touch the group of a different service on an event stream. If two services consume the same stream, each can acknowledge, claim, or delete a consumer of the group of the other on that stream.
+- Limit of `XINFO STREAM`: the command also permits the form `XINFO STREAM <key> FULL`. This form gives the group names, the consumer names, and the pending entry IDs. The ACL cannot limit this argument. The data has no secret, and `XRANGE` already gives the entries.
+- `containers.ValkeyACLEvents(access...)` adds the selectors to a test user. It passes the options to `ACLSelectors`. With no option, the test user gets only the producer selector.
+
+#### Upgrade to v0.17.0
+
+Behavior changes. A consumer must check each one.
+
+- `ACLSelectors(app)` with no option returns only the producer selector `(~events.stream:<app> +xadd +xtrim)`. Before, it also gave the consumer group commands and `XRANGE` on all event streams.
+- A service that consumes event streams must pass `ConsumeStreams(<apps>)`. The events service must pass `ConsumeAllStreams()`.
+- A service that runs the revocation listener must pass `ReadStreams("identity")`. The selector is `(%R~events.stream:identity +xrange +xinfo|stream)`.
+- `containers.ValkeyACLEvents()` with no option gives only the producer selector. A test that consumes or reads another stream must pass the options. Else the test gets `NOPERM`.
+- `ACLSelectors` and `ValkeyACLEvents` have a variadic parameter. A call with no option still compiles. A function value of the old type does not.
+- The deploy files must copy the new text of each service. A running service needs no code change, because the deploy files hold the production ACL.
+- `AuditProducerSelectors` and `AuditReaderSelectors` do not change.
 
 ### Audit streams
 
@@ -2053,7 +2088,7 @@ go func() { _ = listener.Run(ctx) }() // Start it before the HTTP server.
 Rules and limits:
 
 - Start `Run` before the HTTP server. At start, the listener gets its position with `XINFO STREAM` (`last-generated-id`), or `0-0` if the stream does not exist. It does not read older entries, because the cache is empty at start. A `Verify` call before the listener has its position can fill the cache, and a revoke in that gap is not seen. `CacheTTL` bounds this delay.
-- The listener reads with `XRANGE` and an exclusive start ID, `COUNT 500`, each `PollInterval`. It reads again with no wait when a reply has 500 entries. The ACL of a service user (`streams/valkey.ACLSelectors`) allows `XRANGE` and `XINFO STREAM` on `events.stream:*`, so no ACL change is necessary. The stream IDs come from the clock of the Valkey server.
+- The listener reads with `XRANGE` and an exclusive start ID, `COUNT 500`, each `PollInterval`. It reads again with no wait when a reply has 500 entries. The ACL of the service user needs `streams/valkey.ReadStreams("identity")`. It gives `XRANGE` and `XINFO STREAM` on `events.stream:identity` and no other command. A user with only the producer selector gets `NOPERM`. The stream IDs come from the clock of the Valkey server.
 - The listener handles an entry only when the CloudEvent has the type `identity.api_token.revoked` and the source `/identity`. It ignores other types. An empty or missing `data.tokenId`, and an entry that it cannot parse, give the outcome `bad_entry` and one `warn` log record with the entry ID only. The listener continues. It does not check `data.reason`, and it ignores data fields that it does not know.
 - A Valkey error gives a wait with exponential backoff from `PollInterval` to 10 s and a `warn` log record, limited to one each minute. `Verify` does not depend on the listener. If the listener does not run, a revoked token works for `CacheTTL` at most, as without the listener. If the first entry of the stream is newer than the last ID that the listener read, Valkey trimmed the stream and entries can be lost. The listener continues and writes one `warn` log record. It checks this one time each minute at most, and the warning is limited to one each minute.
 - Metric `constellation.introspect.revocations` (counter, unit `{event}`) has the attribute `outcome` with the values `forgotten`, `not_cached`, `ignored`, `bad_entry`, and `poll_error`. A `poll_error` counts each failed poll. Alert on a rise of `poll_error`. Span `auth.introspect.revocation.poll` for each poll that has entries, with the attribute `entries`. The logs, the spans, and the metrics have the entry ID at most. They have no token ID, user ID, reason, or token.
@@ -2690,7 +2725,7 @@ var t testing.TB
 
 v := containers.Valkey(t)
 user, password := v.NewACLUser(t, "identity") // an ACL user with the key prefix rule
-// containers.ValkeyACLEvents() adds the event stream selectors:
+// containers.ValkeyACLEvents(access...) adds the event stream selectors:
 // v.NewACLUser(t, "identity", containers.ValkeyACLEvents())
 _, _, _ = v.Address(), user, password
 ```
@@ -2706,7 +2741,7 @@ Rules and limits:
 - Default images: `postgres:18-alpine` and `valkey/valkey:9-alpine`. Use `WithPostgresImage` and `WithValkeyImage` to change them.
 - `NewDatabase` makes a database `test_<16 hex>` and drops it at cleanup. Tests in one package can share one container.
 - `NewACLUser` uses the rule `containers.ACLRule`. It is the same rule as the sample in the `clients/valkey` section.
-- `NewACLUser` takes options. `containers.ValkeyACLEvents()` adds the two selectors of `streams/valkey.ACLSelectors` for the prefix of the user.
+- `NewACLUser` takes options. `containers.ValkeyACLEvents(access...)` adds the selectors of `streams/valkey.ACLSelectors` for the prefix of the user and the options. With no option, the user gets only the producer selector.
 - `containers.ValkeyACLAuditProducer()` adds the two selectors of `streams/valkey.AuditProducerSelectors` for the prefix of the user. `containers.ValkeyACLAuditReader()` adds the two selectors of `streams/valkey.AuditReaderSelectors`.
 - `Stop(ctx)` stops a container before the cleanup.
 - `AdminURL()`, `Exec`, `Admin(t)`, and `AdminPassword()` give the superuser access for the setup of a test.

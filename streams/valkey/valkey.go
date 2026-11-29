@@ -25,21 +25,6 @@ var ErrNoGroup = streams.ErrNoGroup
 // eventField is the field of a stream entry that holds the CloudEvent.
 const eventField = "event"
 
-// ACLSelectors returns the two ACL selectors that a service user needs for the
-// streams, besides its own pattern ~<app>:*. The first selector lets the
-// service write and trim its own stream. The second selector lets it consume
-// all streams. The ACL cannot isolate the consumer groups of different
-// services. See docs/usage.md.
-//
-// ACLSelectors panics if app does not match the app name pattern of
-// [streams.GroupName], because an app with a space or ")" would add ACL rules.
-func ACLSelectors(app string) string {
-	mustApp(app)
-	return "(~" + streams.StreamKey(app) + " +xadd +xtrim) " +
-		"(~" + streams.KeyPrefix + "* +xreadgroup +xack +xautoclaim +xpending +xinfo|groups +xinfo|stream " +
-		"+xinfo|consumers +xgroup|create +xgroup|createconsumer +xgroup|delconsumer +xrange)"
-}
-
 // AuditProducerSelectors returns the ACL selector that a service user needs to
 // write its own audit stream: XADD and XTRIM on audit.stream:<app>. Give it to
 // each service user, besides [ACLSelectors]. It gives no read access and no

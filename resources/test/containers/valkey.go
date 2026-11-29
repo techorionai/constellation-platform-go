@@ -103,15 +103,22 @@ type ACLOption func(*aclOptions)
 
 type aclOptions struct {
 	events        bool
+	eventsAccess  []streamsvalkey.StreamAccess
 	auditProducer bool
 	auditReader   bool
 }
 
-// ValkeyACLEvents adds the two ACL selectors for the event streams. The
-// selectors are the text of streams/valkey.ACLSelectors for the prefix of the
-// user.
-func ValkeyACLEvents() ACLOption {
-	return func(o *aclOptions) { o.events = true }
+// ValkeyACLEvents adds the ACL selectors for the event streams. The selectors
+// are the text of streams/valkey.ACLSelectors for the prefix of the user and
+// the given options. With no option, the user gets only the producer selector:
+// XADD and XTRIM on its own stream. A test that consumes or reads another
+// stream must pass streams/valkey.ConsumeStreams, ConsumeAllStreams, or
+// ReadStreams.
+func ValkeyACLEvents(access ...streamsvalkey.StreamAccess) ACLOption {
+	return func(o *aclOptions) {
+		o.events = true
+		o.eventsAccess = append(o.eventsAccess, access...)
+	}
 }
 
 // ValkeyACLAuditProducer adds the ACL selector of an audit producer. The
@@ -151,7 +158,7 @@ func (v *ValkeyInstance) NewACLUser(t testing.TB, prefix string, opts ...ACLOpti
 	args := []string{"ACL", "SETUSER", user, "on", ">" + password, "~" + prefix + ":*"}
 	args = append(args, strings.Fields(ACLRule)...)
 	if o.events {
-		args = append(args, selectorPattern.FindAllString(streamsvalkey.ACLSelectors(prefix), -1)...)
+		args = append(args, selectorPattern.FindAllString(streamsvalkey.ACLSelectors(prefix, o.eventsAccess...), -1)...)
 	}
 	if o.auditProducer {
 		args = append(args, selectorPattern.FindAllString(streamsvalkey.AuditProducerSelectors(prefix), -1)...)
