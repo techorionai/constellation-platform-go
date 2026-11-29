@@ -20,6 +20,12 @@
 //	mux.Handle("/mcp", s.Handler())
 //	mux.Handle("/.well-known/oauth-protected-resource/mcp", s.MetadataHandler())
 //
+// The package refuses a tool argument key that the object schema does not name
+// (code unknown_field) and a duplicate key (code duplicate_field). [AddTool]
+// refuses a struct schema that has a property name that is not the exact JSON
+// name of a field, an open additionalProperties, or a keyword that can accept
+// or move keys.
+//
 // Each response of [Server.Handler] has the headers Cache-Control: no-store and
 // Pragma: no-cache. The package never writes the arguments or the results of a
 // tool call to a log or a span.

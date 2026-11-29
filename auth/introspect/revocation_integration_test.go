@@ -172,7 +172,7 @@ func (p *proxy) up(t *testing.T) {
 	var ln net.Listener
 	var err error
 	for range 50 {
-		if ln, err = net.Listen("tcp", addr); err == nil {
+		if ln, err = (&net.ListenConfig{}).Listen(context.Background(), "tcp", addr); err == nil {
 			break
 		}
 		time.Sleep(100 * time.Millisecond)
@@ -189,7 +189,7 @@ func (p *proxy) up(t *testing.T) {
 			if err != nil {
 				return
 			}
-			up, err := net.Dial("tcp", p.target)
+			up, err := (&net.Dialer{}).DialContext(context.Background(), "tcp", p.target)
 			if err != nil {
 				_ = c.Close()
 				continue

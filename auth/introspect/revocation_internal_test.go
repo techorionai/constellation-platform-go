@@ -234,7 +234,7 @@ func TestU17NoIdentifiersInTelemetry(t *testing.T) {
 	for _, sp := range r.spans.Ended() {
 		text += sp.Name()
 		for _, a := range sp.Attributes() {
-			text += " " + string(a.Key) + "=" + a.Value.Emit()
+			text += " " + string(a.Key) + "=" + a.Value.String()
 		}
 	}
 	for _, secret := range []string{"0192f4c0", "user-secret-7", "token-secret-9", "admin", "reason"} {

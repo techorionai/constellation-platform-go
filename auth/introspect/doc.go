@@ -24,6 +24,11 @@
 // cache key is the SHA-256 hash of the token. The adapter never logs or records
 // a token, a hash, or a subject.
 //
+// [Verifier.Forget] removes the cached result of a token by its ID (the jti of
+// the response). A [RevocationListener] calls it for each event
+// identity.api_token.revoked of the stream events.stream:identity. Start
+// [RevocationListener.Run] before the HTTP server.
+//
 // A revoked token works for at most CacheTTL. At most MaxConcurrent calls to the
 // identity service run at the same time. When all slots are in use, a token that
 // is not in the cache gives [auth.ErrIntrospectionUnavailable]. Inactive results
