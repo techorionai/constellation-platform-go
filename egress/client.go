@@ -127,9 +127,9 @@ func newClient(p Policy, o Options, lookup lookupFunc) *Client {
 		},
 	}
 	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
-		return dialChecked(ctx, dialer, lookup, network, address, dialTimeout, func(c context.Context) {
+		return dialChecked(ctx, dialer, p, lookup, network, address, dialTimeout, func(c context.Context, reason string) {
 			if refused != nil {
-				refused.Add(c, 1, metric.WithAttributes(attribute.String("reason", reasonAlways)))
+				refused.Add(c, 1, metric.WithAttributes(attribute.String("reason", reason)))
 			}
 		})
 	}
@@ -161,12 +161,12 @@ func newClient(p Policy, o Options, lookup lookupFunc) *Client {
 // changes a dial to an unspecified address into a dial to a loopback address
 // before the ControlContext check runs, so the check must come before the dial.
 func dialChecked(
-	ctx context.Context, dialer *net.Dialer, lookup lookupFunc, network, address string,
-	timeout time.Duration, countRefused func(context.Context),
+	ctx context.Context, dialer *net.Dialer, p Policy, lookup lookupFunc, network, address string,
+	timeout time.Duration, countRefused func(context.Context, string),
 ) (net.Conn, error) {
 	opErr := func(err error) error { return &net.OpError{Op: "dial", Net: network, Err: err} }
-	refuse := func() (net.Conn, error) {
-		countRefused(ctx)
+	refuse := func(reason string) (net.Conn, error) {
+		countRefused(ctx, reason)
 		return nil, opErr(ErrAddressRefused)
 	}
 	host, portText, err := net.SplitHostPort(address)
@@ -184,7 +184,7 @@ func dialChecked(
 		ips = []netip.Addr{ip}
 	} else {
 		if numericHost(strings.TrimRight(strings.ToLower(host), ".")) {
-			return refuse()
+			return refuse(reasonAlways)
 		}
 		lookupNet := "ip"
 		switch network {
@@ -201,19 +201,42 @@ func dialChecked(
 			return nil, opErr(&net.DNSError{Err: "no such host", Name: host, IsNotFound: true})
 		}
 	}
+	// Check the policy one time for the connection, so a name with several
+	// refused addresses counts one refusal.
+	var allowed []netip.Addr
+	firstReason := ""
 	for _, ip := range ips {
 		if isUnspecified(ip) {
-			return refuse()
+			return refuse(reasonAlways)
 		}
+		if reason := p.check(ip); reason != "" {
+			if firstReason == "" {
+				firstReason = reason
+			}
+			continue
+		}
+		allowed = append(allowed, ip)
 	}
+	if len(allowed) == 0 {
+		return refuse(firstReason)
+	}
+	// Each dial gets an equal share of the time that is left, so an address that
+	// hangs does not use all the time of the next addresses.
+	deadline, _ := ctx.Deadline()
 	var first error
-	for _, ip := range ips {
-		conn, derr := dialer.DialContext(ctx, network, netip.AddrPortFrom(ip.Unmap(), uint16(port)).String())
+	for i, ip := range allowed {
+		share := time.Until(deadline) / time.Duration(len(allowed)-i)
+		dctx, dcancel := context.WithTimeout(ctx, share)
+		conn, derr := dialer.DialContext(dctx, network, netip.AddrPortFrom(ip.Unmap(), uint16(port)).String())
+		dcancel()
 		if derr == nil {
 			return conn, nil
 		}
 		if first == nil {
 			first = derr
+		}
+		if ctx.Err() != nil {
+			break
 		}
 	}
 	return nil, first

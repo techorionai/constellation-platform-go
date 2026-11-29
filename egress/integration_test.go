@@ -141,7 +141,9 @@ func TestI6SignedRequest(t *testing.T) {
 }
 
 // I1 of plan 021. On windows and freebsd, Go changes a dial to an unspecified
-// address into a loopback dial. The check before the dial stops it.
+// address into a loopback dial. The check before the dial stops it. This test
+// uses literal hosts only. It does not use the system resolver. The tests U3 to
+// U6 cover the name path with a lookup function.
 func TestR5UnspecifiedLiteralRefused(t *testing.T) {
 	var hits atomic.Int32
 	srv := newServer(t, func(http.ResponseWriter, *http.Request) { hits.Add(1) })

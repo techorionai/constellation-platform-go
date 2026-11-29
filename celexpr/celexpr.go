@@ -131,8 +131,8 @@ func Compile(env *Env, expr string, l Limits) (*Program, error) {
 }
 
 // Eval runs the program with the variables. It returns an error if the cost
-// limit is reached, the time limit of Limits.EvalTimeout ends, ctx ends, the expression reads a key that does not exist,
-// or the result is not bool.
+// limit is reached, the time limit of Limits.EvalTimeout ends, ctx ends, the
+// expression reads a key that does not exist, or the result is not bool.
 func (p *Program) Eval(ctx context.Context, vars map[string]any) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, p.timeout)
 	defer cancel()

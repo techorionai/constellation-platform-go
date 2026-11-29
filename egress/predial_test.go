@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -241,5 +242,52 @@ func TestU21LiteralNoLookup(t *testing.T) {
 	code, calls := okRequest(t, egress.Policy{Allowed: prefs("127.0.0.0/8")}, nil, "127.0.0.1")
 	if code != 200 || calls != 0 {
 		t.Fatalf("code %d calls %d", code, calls)
+	}
+}
+
+// R1 of review 043. The first address hangs. The next address gets a share of
+// the time.
+func TestR1HangingFirstAddress(t *testing.T) {
+	srv := newServer(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(200) })
+	port := portOf(t, srv.URL)
+	d := &net.Dialer{ControlContext: func(ctx context.Context, _, address string, _ syscall.RawConn) error {
+		if strings.HasPrefix(address, "127.0.0.2:") {
+			<-ctx.Done()
+			return ctx.Err()
+		}
+		return nil
+	}}
+	lookup := func(context.Context, string, string) ([]netip.Addr, error) {
+		return []netip.Addr{netip.MustParseAddr("127.0.0.2"), netip.MustParseAddr("127.0.0.1")}, nil
+	}
+	start := time.Now()
+	conn, err := egress.DialChecked(context.Background(), d, egress.Policy{Allowed: prefs("127.0.0.0/8")}, lookup,
+		"hang.test:"+port, 2*time.Second, func(context.Context, string) {})
+	if err != nil {
+		t.Fatalf("err %v after %v", err, time.Since(start))
+	}
+	_ = conn.Close()
+	if time.Since(start) > 1900*time.Millisecond {
+		t.Fatalf("took %v", time.Since(start))
+	}
+}
+
+// R2 of review 043. A name with several refused addresses counts one refusal.
+func TestR2OneRefusalForManyAddresses(t *testing.T) {
+	res := runRefused(t, egress.Policy{}, map[string][]string{"many.test": {"127.0.0.1", "127.0.0.2", "127.0.0.3"}}, "many.test")
+	checkRefused(t, res)
+}
+
+// R7 of review 043. A host with IDNA dot characters or full width digits is
+// not canonical, so CheckURL refuses it.
+func TestR7NonASCIIHost(t *testing.T) {
+	p := egress.Policy{Allowed: prefs("127.0.0.0/8")}
+	for _, in := range []string{
+		"http://127。0。0。1/", "http://0。0。0。0/",
+		"http://０．０．０．０/", "http://exaémple.com/",
+	} {
+		if _, err := egress.CheckURL(in, p, true); !errors.Is(err, egress.ErrInvalidURL) && !errors.Is(err, egress.ErrAddressRefused) {
+			t.Errorf("%q: %v", in, err)
+		}
 	}
 }
