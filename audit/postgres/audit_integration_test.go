@@ -307,7 +307,7 @@ func TestIntegration(t *testing.T) {
 		f := newFixture(t, pg, vk)
 		admin := vk.Admin(t)
 		producer, _ := newClient(t, vk, app, containers.ValkeyACLEvents(), containers.ValkeyACLAuditProducer())
-		reader, _ := newClient(t, vk, "audit", containers.ValkeyACLEvents(), containers.ValkeyACLAuditReader())
+		reader, _ := newClient(t, vk, "audit", containers.ValkeyACLEvents(streamsvalkey.ConsumeStreams(app)), containers.ValkeyACLAuditReader())
 
 		// An event on the event stream, so the family functions can be told apart.
 		if err := streamsvalkey.NewPublisher(producer, app).Publish(t.Context(), [][]byte{[]byte(`{"id":"e"}`)}); err != nil {

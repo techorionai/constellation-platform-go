@@ -94,9 +94,9 @@ func waitFor(t *testing.T, what string, timeout time.Duration, cond func() bool)
 	}
 }
 
-func aclClient(t *testing.T, vk *containers.ValkeyInstance, prefix string) valkeygo.Client {
+func aclClient(t *testing.T, vk *containers.ValkeyInstance, prefix string, access ...streamsvalkey.StreamAccess) valkeygo.Client {
 	t.Helper()
-	user, password := vk.NewACLUser(t, prefix, containers.ValkeyACLEvents())
+	user, password := vk.NewACLUser(t, prefix, containers.ValkeyACLEvents(access...))
 	c, err := valkeygo.NewClient(valkeygo.ClientOption{
 		InitAddress: []string{vk.Address()}, Username: user, Password: password.Reveal(), DisableCache: true,
 	})
@@ -266,9 +266,10 @@ func TestIntegration(t *testing.T) {
 		})
 	})
 
-	// I12: a user with another root pattern cannot write to the stream of helpdesk.
+	// I12: the events user with ConsumeAllStreams cannot write to or delete the
+	// stream of helpdesk.
 	t.Run("I12_acl_events_user", func(t *testing.T) {
-		c := aclClient(t, vk, "events")
+		c := aclClient(t, vk, "events", streamsvalkey.ConsumeAllStreams())
 		for _, cmd := range [][]string{
 			{"XADD", "events.stream:helpdesk", "*", "event", "x"},
 			{"DEL", "events.stream:helpdesk"},
@@ -279,31 +280,114 @@ func TestIntegration(t *testing.T) {
 		}
 	})
 
-	// I13: the ACL selectors of a service user.
+	// I13: a service user with no option only publishes to its own stream.
 	t.Run("I13_acl_service_user", func(t *testing.T) {
 		c := aclClient(t, vk, "helpdesk")
 		if err := admin.Do(ctx, admin.B().XgroupCreate().Key("events.stream:identity").Group("helpdesk").Id("0").Mkstream().Build()).Error(); err != nil {
 			t.Fatal(err)
 		}
-		allowed := [][]string{
-			{"XADD", "events.stream:helpdesk", "*", "event", "x"},
+		if err := doArbitrary(c, []string{"XADD", "events.stream:helpdesk", "*", "event", "x"}); err != nil {
+			t.Errorf("XADD own stream: err = %v, want allowed", err)
+		}
+		for _, cmd := range [][]string{
+			{"XADD", "events.stream:identity", "*", "event", "x"},
+			{"XRANGE", "events.stream:identity", "-", "+"},
 			{"XREADGROUP", "GROUP", "helpdesk", "c1", "COUNT", "1", "STREAMS", "events.stream:identity", ">"},
 			{"XACK", "events.stream:identity", "helpdesk", "0-1"},
-			{"XINFO", "CONSUMERS", "events.stream:identity", "helpdesk"},
+			{"XAUTOCLAIM", "events.stream:identity", "helpdesk", "c1", "0", "0"},
+			{"XCLAIM", "events.stream:identity", "helpdesk", "c1", "0", "0-1"},
+			{"XPENDING", "events.stream:identity", "helpdesk"},
+			{"XGROUP", "CREATE", "events.stream:identity", "other", "0"},
 			{"XGROUP", "DELCONSUMER", "events.stream:identity", "helpdesk", "c1"},
+		} {
+			if err := doArbitrary(c, cmd); !isNoPerm(err) {
+				t.Errorf("%v: err = %v, want NOPERM", cmd, err)
+			}
 		}
-		for _, cmd := range allowed {
-			if err := doArbitrary(c, cmd); err != nil && !valkeygo.IsValkeyNil(err) {
+	})
+
+	// I30: the R8 exploit. A reader of the identity stream cannot touch the
+	// group of another service.
+	t.Run("I30_r8_exploit", func(t *testing.T) {
+		const stream = "events.stream:identity"
+		if err := admin.Do(ctx, admin.B().XgroupCreate().Key(stream).Group("helpdesk").Id("0").Mkstream().Build()).Error(); err != nil && !strings.Contains(err.Error(), "BUSYGROUP") {
+			t.Fatal(err)
+		}
+		xadd(t, admin, "identity", "*")
+		email := aclClient(t, vk, "email", streamsvalkey.ReadStreams("identity"))
+		for _, cmd := range [][]string{
+			{"XREADGROUP", "GROUP", "helpdesk", "evil", "COUNT", "1", "STREAMS", stream, ">"},
+			{"XACK", stream, "helpdesk", "0-1"},
+			{"XCLAIM", stream, "helpdesk", "evil", "0", "0-1"},
+			{"XAUTOCLAIM", stream, "helpdesk", "evil", "0", "0"},
+			{"XPENDING", stream, "helpdesk"},
+			{"XGROUP", "CREATE", stream, "evil", "0"},
+			{"XGROUP", "CREATECONSUMER", stream, "helpdesk", "evil"},
+			{"XGROUP", "DELCONSUMER", stream, "helpdesk", "evil"},
+			{"XGROUP", "DESTROY", stream, "helpdesk"},
+			{"XGROUP", "SETID", stream, "helpdesk", "$"},
+			{"XINFO", "GROUPS", stream},
+			{"XINFO", "CONSUMERS", stream, "helpdesk"},
+		} {
+			if err := doArbitrary(email, cmd); !isNoPerm(err) {
+				t.Errorf("%v: err = %v, want NOPERM", cmd, err)
+			}
+		}
+		// The real consumer of the group still gets the entry.
+		g := newGroup(t, admin, streamsvalkey.GroupConfig{App: "helpdesk", Stream: "identity", Group: "helpdesk", StartID: "0"})
+		msgs, err := g.Read(ctx, 10, time.Second)
+		if err != nil || len(msgs) == 0 {
+			t.Fatalf("Read = %d messages, %v", len(msgs), err)
+		}
+	})
+
+	// I31: a reader gets only XRANGE and XINFO STREAM.
+	t.Run("I31_reader", func(t *testing.T) {
+		xadd(t, admin, "identity", "*")
+		xadd(t, admin, "helpdesk", "*")
+		email := aclClient(t, vk, "email", streamsvalkey.ReadStreams("identity"))
+		for _, cmd := range [][]string{
+			{"XRANGE", "events.stream:identity", "-", "+"},
+			{"XINFO", "STREAM", "events.stream:identity"},
+			{"XINFO", "STREAM", "events.stream:identity", "FULL"}, // the limit of D5
+		} {
+			if err := doArbitrary(email, cmd); err != nil {
 				t.Errorf("%v: err = %v, want allowed", cmd, err)
 			}
 		}
-		refused := [][]string{
+		for _, cmd := range [][]string{
+			{"XADD", "events.stream:identity", "*", "event", "x"},
+			{"XTRIM", "events.stream:identity", "MAXLEN", "0"},
+			{"XRANGE", "events.stream:helpdesk", "-", "+"},
+		} {
+			if err := doArbitrary(email, cmd); !isNoPerm(err) {
+				t.Errorf("%v: err = %v, want NOPERM", cmd, err)
+			}
+		}
+	})
+
+	// I33: a consumer of one stream has no group commands on other streams.
+	t.Run("I33_consume_streams", func(t *testing.T) {
+		xadd(t, admin, "identity", "*")
+		billing := aclClient(t, vk, "billing", streamsvalkey.ConsumeStreams("identity"))
+		g := newGroup(t, billing, streamsvalkey.GroupConfig{App: "billing", Stream: "identity", Group: "billing", StartID: "0"})
+		msgs, err := g.Read(ctx, 10, time.Second)
+		if err != nil || len(msgs) == 0 {
+			t.Fatalf("Read = %d messages, %v", len(msgs), err)
+		}
+		if err := g.Ack(ctx, msgs[0].ID); err != nil {
+			t.Fatalf("Ack: %v", err)
+		}
+		for _, cmd := range [][]string{
+			{"XREADGROUP", "GROUP", "billing", "c1", "COUNT", "1", "STREAMS", "events.stream:helpdesk", ">"},
+			{"XCLAIM", "events.stream:identity", "billing", "c1", "0", "0-1"},
 			{"XADD", "events.stream:identity", "*", "event", "x"},
 			{"XTRIM", "events.stream:identity", "MAXLEN", "0"},
 			{"DEL", "events.stream:identity"},
-		}
-		for _, cmd := range refused {
-			if err := doArbitrary(c, cmd); !isNoPerm(err) {
+			{"XGROUP", "DESTROY", "events.stream:identity", "billing"},
+			{"XGROUP", "SETID", "events.stream:identity", "billing", "$"},
+		} {
+			if err := doArbitrary(billing, cmd); !isNoPerm(err) {
 				t.Errorf("%v: err = %v, want NOPERM", cmd, err)
 			}
 		}

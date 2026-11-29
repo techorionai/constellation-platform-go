@@ -19,6 +19,7 @@ import (
 	"github.com/techorionai/constellation-platform-go/auth"
 	"github.com/techorionai/constellation-platform-go/auth/introspect"
 	"github.com/techorionai/constellation-platform-go/resources/test/containers"
+	streamsvalkey "github.com/techorionai/constellation-platform-go/streams/valkey"
 )
 
 const identityStream = "events.stream:identity"
@@ -124,7 +125,7 @@ func TestI3RevokeEventForgetsToken(t *testing.T) {
 func TestI4ServiceACLUser(t *testing.T) {
 	vk := containers.Valkey(t)
 	admin := vk.Admin(t)
-	user, password := vk.NewACLUser(t, "helpdesk", containers.ValkeyACLEvents())
+	user, password := vk.NewACLUser(t, "helpdesk", containers.ValkeyACLEvents(streamsvalkey.ReadStreams("identity")))
 	c, err := valkeygo.NewClient(valkeygo.ClientOption{
 		InitAddress: []string{vk.Address()}, Username: user, Password: string(password), DisableCache: true,
 	})

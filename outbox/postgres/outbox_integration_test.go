@@ -375,7 +375,7 @@ func TestIntegration(t *testing.T) {
 	t.Run("I15_end_to_end", func(t *testing.T) {
 		f := newFixture(t, pg, vk)
 		producer := aclClient(t, vk, app)
-		consumerClient := aclClient(t, vk, "billing")
+		consumerClient := aclClient(t, vk, "billing", streamsvalkey.ConsumeStreams(app))
 
 		tp := sdktrace.NewTracerProvider()
 		reqCtx, span := tp.Tracer("test").Start(t.Context(), "request")

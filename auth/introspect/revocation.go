@@ -139,7 +139,7 @@ type RevocationListener struct {
 
 // NewRevocationListener makes a listener for the verifier. The client needs the
 // commands XRANGE and XINFO STREAM on events.stream:identity. The ACL of a
-// service user has them (see [github.com/techorionai/constellation-platform-go/streams/valkey.ACLSelectors]).
+// service user has them with ReadStreams("identity") (see [github.com/techorionai/constellation-platform-go/streams/valkey.ACLSelectors]).
 // It returns an error for a bad config or a nil argument.
 func NewRevocationListener(v *Verifier, c valkeygo.Client, cfg RevocationConfig, opts ...RevocationOption) (*RevocationListener, error) {
 	if v == nil {

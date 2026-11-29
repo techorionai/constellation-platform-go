@@ -38,13 +38,6 @@ func TestU12AuditSelectors(t *testing.T) {
 	if got := streamsvalkey.AuditReaderSelectors(); got != wantReader {
 		t.Errorf("AuditReaderSelectors = %q\nwant %q", got, wantReader)
 	}
-	// ACLSelectors keeps the text of v0.6.0.
-	wantEvents := "(~events.stream:helpdesk +xadd +xtrim) " +
-		"(~events.stream:* +xreadgroup +xack +xautoclaim +xpending +xinfo|groups +xinfo|stream +xinfo|consumers " +
-		"+xgroup|create +xgroup|createconsumer +xgroup|delconsumer +xrange)"
-	if got := streamsvalkey.ACLSelectors("helpdesk"); got != wantEvents {
-		t.Errorf("ACLSelectors = %q", got)
-	}
 	for s, want := range map[string]int{wantProducer: 1, wantReader: 2} {
 		// Each selector has one ")" at its end.
 		if n := strings.Count(s, ")"); n != want {
