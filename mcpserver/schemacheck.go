@@ -67,14 +67,17 @@ func walkSchema(root, s *jsonschema.Schema, t reflect.Type, loc string, seen map
 		if !isObjectSchema(s) {
 			return fmt.Errorf("at %s: the schema for the struct %s must have the type object", loc, t)
 		}
+		if err := checkAllowList(s, t, loc); err != nil {
+			return err
+		}
 		return walkStruct(root, s, t, loc, seen, depth)
 	case reflect.Slice, reflect.Array:
 		if t.Kind() == reflect.Slice && t.Elem().Kind() == reflect.Uint8 {
 			return nil // []byte is a string.
 		}
 		if _, ok := structBelow(t); ok {
-			if kw := composeKeyword(s); kw != "" {
-				return fmt.Errorf("at %s: the keyword %s is not allowed for the type %s", loc, kw, t)
+			if err := checkAllowList(s, t, loc); err != nil {
+				return err
 			}
 		}
 		// Each schema that can describe an item of the array.
@@ -86,10 +89,15 @@ func walkSchema(root, s *jsonschema.Schema, t reflect.Type, loc string, seen map
 				return err
 			}
 		}
+		// The key check reads no schema for an item after the tuple, if the
+		// schema has no items schema.
+		if _, ok := structBelow(t); ok && s.Items == nil && (len(s.PrefixItems) > 0 || len(s.ItemsArray) > 0) {
+			return fmt.Errorf("at %s: a tuple schema for the type %s must have an items schema for the other items", loc, t)
+		}
 	case reflect.Map:
 		if _, ok := structBelow(t); ok {
-			if kw := composeKeyword(s); kw != "" {
-				return fmt.Errorf("at %s: the keyword %s is not allowed for the type %s", loc, kw, t)
+			if err := checkAllowList(s, t, loc); err != nil {
+				return err
 			}
 		}
 		if s.AdditionalProperties != nil && s.AdditionalProperties.Not == nil {
@@ -411,4 +419,83 @@ func gatherFields(t reflect.Type, depth int, out map[string][]fieldCandidate, vi
 		}
 		out[name] = append(out[name], fieldCandidate{t: f.Type, depth: depth, tagged: tagged})
 	}
+}
+
+// annotationFields are the fields of jsonschema.Schema that are always allowed
+// on a schema node that describes a struct, or a slice, array, or map with a
+// struct below it. They are annotations and scalar constraints that do not
+// apply a schema to keys or items.
+var annotationFields = map[string]bool{
+	"Schema": true, "Ref": true, "Comment": true, "Defs": true, "Definitions": true,
+	"Title": true, "Description": true, "Default": true, "Examples": true,
+	"Deprecated": true, "ReadOnly": true, "WriteOnly": true,
+	"Type": true, "Types": true, "PropertyOrder": true,
+}
+
+// structFields are the other fields that the schema of a struct can have.
+var structFields = map[string]bool{
+	"Properties": true, "Required": true, "AdditionalProperties": true,
+	"MinProperties": true, "MaxProperties": true,
+}
+
+// listFields are the other fields that the schema of a slice or an array of
+// structs can have.
+var listFields = map[string]bool{
+	"Items": true, "PrefixItems": true, "ItemsArray": true, "MinItems": true, "MaxItems": true, "UniqueItems": true,
+}
+
+// mapFields are the other fields that the schema of a map of structs can have.
+var mapFields = map[string]bool{
+	"AdditionalProperties": true, "MinProperties": true, "MaxProperties": true,
+	"PropertyNames": true, "Required": true,
+}
+
+// checkAllowList is an allow list for a schema node on the path to a struct. It
+// returns an error for the first keyword that is set and is not in the list for
+// the kind of the node. The key check of unknownKeys reads only the allowed
+// keywords, so a new or unknown keyword cannot apply a schema to keys or items
+// and skip the check. A keyword that is not in the list is refused, also a
+// keyword that the library does not know (it is in Extra).
+func checkAllowList(s *jsonschema.Schema, t reflect.Type, loc string) error {
+	var kind map[string]bool
+	switch t.Kind() {
+	case reflect.Struct:
+		kind = structFields
+	case reflect.Map:
+		kind = mapFields
+	default:
+		kind = listFields
+	}
+	if len(s.Extra) > 0 {
+		names := make([]string, 0, len(s.Extra))
+		for k := range s.Extra {
+			names = append(names, k)
+		}
+		sort.Strings(names)
+		return fmt.Errorf("at %s: the keyword %s is not allowed for the type %s", loc, names[0], t)
+	}
+	v := reflect.ValueOf(s).Elem()
+	vt := v.Type()
+	for i := range vt.NumField() {
+		f := vt.Field(i)
+		if annotationFields[f.Name] || kind[f.Name] || v.Field(i).IsZero() {
+			continue
+		}
+		return fmt.Errorf("at %s: the keyword %s is not allowed for the type %s", loc, keywordName(f), t)
+	}
+	return nil
+}
+
+// keywordName returns the JSON name of a field of jsonschema.Schema.
+func keywordName(f reflect.StructField) string {
+	switch f.Name {
+	case "Items", "ItemsArray":
+		return "items"
+	case "DependencySchemas", "DependencyStrings":
+		return "dependencies"
+	}
+	if name, _, _ := strings.Cut(f.Tag.Get("json"), ","); name != "" && name != "-" {
+		return name
+	}
+	return strings.ToLower(f.Name[:1]) + f.Name[1:]
 }
