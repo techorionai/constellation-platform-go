@@ -76,8 +76,18 @@ func TestU6bFromIsList(t *testing.T) {
 		if len(m.From) != tc.n {
 			t.Errorf("%s: %d items", tc.name, len(m.From))
 		}
-		if tc.name == "two" && m.From[0].Name != nil {
-			t.Error("Name of the first item must be nil")
+		switch tc.name {
+		case "one":
+			if m.From[0].Name == nil || *m.From[0].Name != "A" {
+				t.Error("Name of the first item must be A")
+			}
+		case "two":
+			if m.From[0].Name != nil {
+				t.Error("Name of the first item must be nil")
+			}
+			if m.From[1].Name == nil || *m.From[1].Name != "C" {
+				t.Error("Name of the second item must be C")
+			}
 		}
 	}
 }
@@ -167,13 +177,26 @@ func TestU10bDocsNoProviderNames(t *testing.T) {
 	}
 	s := string(b)
 	start := strings.Index(s, "\n## clients/email")
-	end := strings.Index(s, "\n## eventtypes")
+	end := -1
+	if start >= 0 {
+		if i := strings.Index(s[start+1:], "\n## "); i >= 0 {
+			end = start + 1 + i
+		} else {
+			end = len(s)
+		}
+	}
 	if start < 0 || end < start {
 		t.Fatalf("section not found: %d %d", start, end)
 	}
 	re := regexp.MustCompile(`(?i)\b(ses|sns|s3|smtp|aws|amazon|x-amz)\b|ProviderNotification|ProviderKey`)
 	if m := re.FindString(s[start:end]); m != "" {
 		t.Errorf("the email client docs have the provider term %q", m)
+	}
+	// R2: the docs give the relay header rule.
+	for _, want := range []string{"X-Content-Type-Options: nosniff", "Content-Disposition: attachment"} {
+		if !strings.Contains(s[start:end], want) {
+			t.Errorf("the email client docs miss %q", want)
+		}
 	}
 }
 
