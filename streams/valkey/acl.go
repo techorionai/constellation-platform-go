@@ -33,6 +33,7 @@ func ConsumeStreams(apps ...string) StreamAccess {
 	for _, a := range apps {
 		mustApp(a)
 	}
+	apps = slices.Clone(apps)
 	return func(o *streamAccess) { o.consume = append(o.consume, apps...) }
 }
 
@@ -47,7 +48,8 @@ func ConsumeAllStreams() StreamAccess {
 // the streams of the given apps. The revocation listener needs
 // ReadStreams("identity"). XINFO STREAM also permits the FULL form, which shows
 // group names, consumer names, and pending entry IDs. The ACL cannot limit
-// this argument.
+// this argument. With [ConsumeAllStreams], ReadStreams adds no reader
+// selector, because the consumer selector covers all streams.
 //
 // ReadStreams panics if an app does not match the app name pattern of
 // [streams.GroupName].
@@ -55,6 +57,7 @@ func ReadStreams(apps ...string) StreamAccess {
 	for _, a := range apps {
 		mustApp(a)
 	}
+	apps = slices.Clone(apps)
 	return func(o *streamAccess) { o.read = append(o.read, apps...) }
 }
 
@@ -76,6 +79,12 @@ func ACLSelectors(app string, access ...StreamAccess) string {
 	var o streamAccess
 	for _, f := range access {
 		f(&o)
+	}
+	for _, a := range o.consume {
+		mustApp(a)
+	}
+	for _, a := range o.read {
+		mustApp(a)
 	}
 	out := []string{"(~" + streams.StreamKey(app) + " +xadd +xtrim)"}
 
