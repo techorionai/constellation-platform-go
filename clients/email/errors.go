@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/techorionai/constellation-platform-go/auth"
+	"github.com/techorionai/constellation-platform-go/internal/limithttp"
 	"github.com/techorionai/constellation-platform-go/internal/retryafter"
 )
 
@@ -24,10 +25,11 @@ var (
 	// example a template key that exists.
 	ErrConflict = errors.New("clients/email: conflict")
 	// ErrDenied is a request that the token or the role does not allow (401 and
-	// 403). A 401 can come from an old token. A caller can get a new token and
+	// 403, also for a too-large response). A 401 can come from an old token. A caller can get a new token and
 	// send the request one more time. A 403 is permanent for this token.
 	ErrDenied = errors.New("clients/email: denied")
-	// ErrUnavailable is a failure that a retry can fix. [RetryAfter] can give a
+	// ErrUnavailable is a failure that a retry can fix, also a too-large 408,
+	// 429, or 5xx response. [RetryAfter] can give a
 	// wait time.
 	ErrUnavailable = errors.New("clients/email: service unavailable")
 	// ErrRejected is another 4xx result or a 3xx result. The client does not
@@ -52,7 +54,8 @@ var (
 // Error is a failure result of the email service or of the request. It wraps
 // one of the errors of this package.
 type Error struct {
-	// Status is the HTTP status. It is 0 for an error before a response.
+	// Status is the HTTP status. It is 0 for an error before a response. For a
+	// too-large response, it is the status of the response, also a 2xx status.
 	Status int
 	// Code is the code of the problem document, or empty.
 	Code string
@@ -172,10 +175,20 @@ func RequestError(err error) error {
 	if errors.Is(err, context.Canceled) {
 		return &Error{kind: context.Canceled, cause: err}
 	}
-	// A response above the limit is permanent for the configuration. A retry
-	// with the same limit gets the same body, so the error is not retryable.
+	// A response above the limit gets its kind from the HTTP status. A 2xx,
+	// 3xx, or fixed 4xx status is permanent, because a retry gets the same
+	// body. A 5xx, 408, or 429 status can be a proxy error page, so a retry can
+	// work. Status is the status of the response, also a 2xx status.
 	if errors.Is(err, ErrResponseTooLarge) {
-		return &Error{kind: ErrRejected, cause: err}
+		st, _ := limithttp.Status(err)
+		e := &Error{Status: st, kind: ErrRejected, cause: err}
+		switch limithttp.Classify(err) {
+		case limithttp.ClassDenied:
+			e.kind = ErrDenied
+		case limithttp.ClassUnavailable:
+			e.kind = ErrUnavailable
+		}
+		return e
 	}
 	// This covers auth.ErrTokenUnavailable, a network error, and a time out.
 	// The wait time of the token endpoint goes on.

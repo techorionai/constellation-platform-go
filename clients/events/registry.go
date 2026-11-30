@@ -138,10 +138,10 @@ func mapRequestError(err error) error {
 	// the configuration. A retry gets the same body. Another status falls to the
 	// retryable error below.
 	if errors.Is(err, ErrResponseTooLarge) {
-		if st, ok := limithttp.Status(err); ok && (st == http.StatusUnauthorized || st == http.StatusForbidden) {
+		switch limithttp.Classify(err) {
+		case limithttp.ClassDenied:
 			return fmt.Errorf("%w: %w", eventtypes.ErrDenied, err)
-		}
-		if tooLargeRejected(err) {
+		case limithttp.ClassRejected:
 			return fmt.Errorf("%w: %w", eventtypes.ErrRejected, err)
 		}
 	}
@@ -158,15 +158,4 @@ func mapRequestError(err error) error {
 	// endpoint goes on.
 	ra, _ := auth.RetryAfter(err)
 	return &eventtypes.UnavailableError{Cause: err, RetryAfter: ra}
-}
-
-// tooLargeRejected tells if a response above the size limit is permanent. Only
-// a status that a retry cannot change is permanent. A 5xx, 408, or 429 response
-// can have a large body, for example a proxy error page, and a retry can work.
-func tooLargeRejected(err error) bool {
-	st, ok := limithttp.Status(err)
-	if !ok {
-		return true
-	}
-	return st < 500 && st != http.StatusRequestTimeout && st != http.StatusTooManyRequests && st != http.StatusUnauthorized && st != http.StatusForbidden
 }
