@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -263,5 +264,31 @@ func TestAudienceAndScopes(t *testing.T) {
 	}
 	if aud != "events" || len(scopes) != 1 || scopes[0] != "events:event_type:register" {
 		t.Errorf("audience %q scopes %v", aud, scopes)
+	}
+}
+
+// U9: a response above the limit gets its kind from the status.
+func TestU9TooLargeByStatus(t *testing.T) {
+	cases := []struct {
+		status  int
+		want    error
+		unavail bool
+	}{
+		{401, eventtypes.ErrDenied, false}, {403, eventtypes.ErrDenied, false},
+		{429, eventtypes.ErrUnavailable, true}, {400, eventtypes.ErrRejected, false},
+	}
+	for _, c := range cases {
+		t.Run(strconv.Itoa(c.status), func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Length", "99999999")
+				w.WriteHeader(c.status)
+			}))
+			t.Cleanup(srv.Close)
+			_, err := eventtypes.Registry(events.NewEventTypeRegistry(newClient(t, srv.URL, okTokens()))).Register(context.Background(), testReg)
+			var ue *eventtypes.UnavailableError
+			if !errors.Is(err, c.want) || !errors.Is(err, events.ErrResponseTooLarge) || errors.As(err, &ue) != c.unavail {
+				t.Errorf("err = %v", err)
+			}
+		})
 	}
 }

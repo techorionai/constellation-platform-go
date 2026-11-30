@@ -3,6 +3,7 @@ package limithttp_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -41,5 +42,36 @@ func TestLimit(t *testing.T) {
 	}
 	if err := do(t, 11, 11); !errors.Is(err, errBig) {
 		t.Errorf("known length, over the limit: %v", err)
+	}
+}
+
+// U1: Classify maps a too-large response by status.
+func TestU1Classify(t *testing.T) {
+	cases := []struct {
+		status int
+		want   limithttp.Class
+	}{
+		{101, limithttp.ClassRejected}, {200, limithttp.ClassRejected}, {204, limithttp.ClassRejected},
+		{301, limithttp.ClassRejected}, {302, limithttp.ClassRejected}, {400, limithttp.ClassRejected},
+		{401, limithttp.ClassDenied}, {403, limithttp.ClassDenied}, {404, limithttp.ClassRejected},
+		{408, limithttp.ClassUnavailable}, {413, limithttp.ClassRejected}, {422, limithttp.ClassRejected},
+		{429, limithttp.ClassUnavailable}, {500, limithttp.ClassUnavailable}, {502, limithttp.ClassUnavailable},
+		{503, limithttp.ClassUnavailable}, {504, limithttp.ClassUnavailable},
+	}
+	for _, c := range cases {
+		err := fmt.Errorf("wrap: %w", &limithttp.TooLargeError{Err: errBig, Status: c.status})
+		if got := limithttp.Classify(err); got != c.want {
+			t.Errorf("status %d: class %d, want %d", c.status, got, c.want)
+		}
+	}
+	if got := limithttp.Classify(errBig); got != limithttp.ClassRejected {
+		t.Errorf("no status: class %d", got)
+	}
+}
+
+// U2: Classify gives ClassRejected for nil and for another error.
+func TestU2ClassifyOther(t *testing.T) {
+	if limithttp.Classify(nil) != limithttp.ClassRejected || limithttp.Classify(io.EOF) != limithttp.ClassRejected {
+		t.Error("nil and other errors must give ClassRejected")
 	}
 }

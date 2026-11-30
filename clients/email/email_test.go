@@ -276,7 +276,7 @@ func TestU4ErrorMap(t *testing.T) {
 		{"token unavailable wait", &auth.UnavailableError{Err: auth.ErrTokenUnavailable, RetryAfter: 9 * time.Second}, email.ErrUnavailable, 9 * time.Second, true},
 		{"canceled", context.Canceled, context.Canceled, 0, false},
 		{"network", errors.New("dial tcp: refused"), email.ErrUnavailable, 0, false},
-		{"too large", email.ErrResponseTooLarge, email.ErrRejected, 0, false},
+		{"too large, U8", email.ErrResponseTooLarge, email.ErrRejected, 0, false},
 	} {
 		got := email.RequestError(rc.err)
 		if !errors.Is(got, rc.want) {
@@ -287,6 +287,12 @@ func TestU4ErrorMap(t *testing.T) {
 		}
 		if d, ok := email.RetryAfter(got); ok != rc.ok || d != rc.wait {
 			t.Errorf("%s: RetryAfter = %v %v", rc.name, d, ok)
+		}
+		if rc.name == "too large, U8" {
+			var ee *email.Error
+			if !errors.As(got, &ee) || ee.Status != 0 {
+				t.Errorf("%s: Status = %+v, want 0", rc.name, ee)
+			}
 		}
 	}
 	if _, ok := email.RetryAfter(errors.New("x")); ok {
@@ -326,7 +332,7 @@ func TestU5RedirectAndLimit(t *testing.T) {
 	t.Cleanup(big.Close)
 	_, err = newClient(t, big.URL, okTokens()).MessagesGetWithResponse(context.Background(), email.ResourceId{})
 	got = email.RequestError(err)
-	if !errors.Is(got, email.ErrRejected) || errors.Is(got, email.ErrUnavailable) || !errors.Is(got, email.ErrResponseTooLarge) {
+	if !errors.Is(got, email.ErrRejected) || errors.Is(got, email.ErrUnavailable) || !errors.Is(got, email.ErrResponseTooLarge) || !errors.As(got, &ee) || ee.Status != http.StatusOK {
 		t.Errorf("err = %v", got)
 	}
 }
@@ -375,5 +381,61 @@ func TestU8NoProviderNames(t *testing.T) {
 		if m := re.FindString(string(b)); m != "" {
 			t.Errorf("%s has the provider term %q", f, m)
 		}
+	}
+}
+
+// bigStatusServer answers each request with a status and a body above the limit.
+func bigStatusServer(t *testing.T, status int) *httptest.Server {
+	t.Helper()
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(strings.Repeat("x", 2<<20)))
+	}))
+	t.Cleanup(s.Close)
+	return s
+}
+
+// U3, U4, U5: a response above the limit gets its kind from the status.
+func TestU3U4U5TooLargeByStatus(t *testing.T) {
+	cases := []struct {
+		status int
+		want   error
+	}{
+		{200, email.ErrRejected},
+		{502, email.ErrUnavailable}, {503, email.ErrUnavailable}, {408, email.ErrUnavailable}, {429, email.ErrUnavailable},
+		{401, email.ErrDenied}, {403, email.ErrDenied},
+		{302, email.ErrRejected}, {400, email.ErrRejected}, {413, email.ErrRejected}, {422, email.ErrRejected},
+	}
+	for _, c := range cases {
+		srv := bigStatusServer(t, c.status)
+		_, err := newClient(t, srv.URL, okTokens()).MessagesGetWithResponse(context.Background(), email.ResourceId{})
+		got := email.RequestError(err)
+		var ee *email.Error
+		if !errors.Is(got, c.want) || !errors.Is(got, email.ErrResponseTooLarge) || !errors.As(got, &ee) || ee.Status != c.status {
+			t.Errorf("status %d: err = %v", c.status, got)
+		}
+		for _, other := range []error{email.ErrRejected, email.ErrUnavailable, email.ErrDenied} {
+			if errors.Is(other, c.want) {
+				continue
+			}
+			if errors.Is(got, other) {
+				t.Errorf("status %d: err also matches %v", c.status, other)
+			}
+		}
+	}
+}
+
+// U6: a 503 with a large Content-Length on the inbound raw operation.
+func TestU6TooLargeContentLength503(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", "99999999")
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(srv.Close)
+	_, err := newClient(t, srv.URL, okTokens()).InboundMessagesGetRawWithResponse(context.Background(), email.ResourceId{})
+	got := email.RequestError(err)
+	var ee *email.Error
+	if !errors.Is(got, email.ErrUnavailable) || !errors.As(got, &ee) || ee.Status != http.StatusServiceUnavailable {
+		t.Errorf("err = %v", got)
 	}
 }

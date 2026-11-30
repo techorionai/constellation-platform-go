@@ -31,6 +31,37 @@ func Status(err error) (int, bool) {
 	return 0, false
 }
 
+// Class is the kind of a too-large response, by HTTP status.
+type Class int
+
+const (
+	// ClassRejected is permanent. A retry gets the same body.
+	ClassRejected Class = iota
+	// ClassDenied is a 401 or 403 status.
+	ClassDenied
+	// ClassUnavailable is a 408, 429, or 5xx status. A retry can work, for
+	// example after a proxy error page.
+	ClassUnavailable
+)
+
+// Classify gives the class of a too-large response by its status. Call it only
+// for an error that matches the ErrResponseTooLarge of the client. It returns
+// [ClassRejected] for nil, for an error with no status, and for each other
+// error.
+func Classify(err error) Class {
+	st, ok := Status(err)
+	if !ok {
+		return ClassRejected
+	}
+	switch {
+	case st == http.StatusUnauthorized, st == http.StatusForbidden:
+		return ClassDenied
+	case st == http.StatusRequestTimeout, st == http.StatusTooManyRequests, st >= 500:
+		return ClassUnavailable
+	}
+	return ClassRejected
+}
+
 // Transport is an [http.RoundTripper] that limits the size of each response
 // body. A body of more than Max bytes gives the error Err.
 type Transport struct {
