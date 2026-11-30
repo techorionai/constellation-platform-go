@@ -2373,7 +2373,9 @@ The generated methods return no error for a 4xx or a 5xx result. `email.Response
 | 408, 429, 5xx | `email.ErrUnavailable`, with a wait time for a 429 or a 503 with `Retry-After` |
 | Other 4xx, and 3xx (the client does not follow a redirect) | `email.ErrRejected` |
 | Network error, `auth.ErrTokenUnavailable` | `email.ErrUnavailable`, with a wait time if the token source gives one |
-| `email.ErrResponseTooLarge` | `email.ErrRejected`, and `errors.Is(err, email.ErrResponseTooLarge)` stays true. Do not retry. Set `WithMaxResponseBytes` |
+| `email.ErrResponseTooLarge` with a 2xx, 3xx, or other 4xx status, or with no status | `email.ErrRejected`, and `errors.Is(err, email.ErrResponseTooLarge)` stays true. Do not retry. Set `WithMaxResponseBytes` |
+| `email.ErrResponseTooLarge` with a 401 or 403 status | `email.ErrDenied`, and `errors.Is(err, email.ErrResponseTooLarge)` stays true |
+| `email.ErrResponseTooLarge` with a 408, 429, or 5xx status, for example a proxy error page | `email.ErrUnavailable`, and `errors.Is(err, email.ErrResponseTooLarge)` stays true. Retry with backoff. |
 | 404 `inbound_message_not_found` or 404 `attachment_not_found` | `email.ErrNotFound`. `Error.Code` has the code. Do not retry a 404 |
 | OAuth error `invalid_client`, `invalid_scope`, or `unauthorized_client` from the token source | `email.ErrDenied` |
 | `context.Canceled` | An `*email.Error` that wraps `context.Canceled`, not `email.ErrUnavailable`. Do not retry |
@@ -2387,7 +2389,7 @@ Rules and limits:
 - A send needs an `Idempotency-Key` header for a safe retry. Use the same key and the same body for a retry. A different body with the same key gives `email.ErrIdempotencyKeyReused`.
 - The caller gives the scopes. The client asks for the audience `email`. The package imports the port `auth.TokenSource`, not the adapter `auth/clientcred`.
 - The client does not follow redirects, because a redirect target must not get the token.
-- The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB. A template has `text` and `html` of 1 MiB each. JSON escape characters can make the body of a template larger than 2 MiB, up to 12 MiB. A template reader sets a larger limit or a small `pageSize`. A larger body gives the error `email.ErrResponseTooLarge`, which maps to `email.ErrRejected`. A retry with the same limit gets the same body, so do not retry it.
+- The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB. A template has `text` and `html` of 1 MiB each. JSON escape characters can make the body of a template larger than 2 MiB, up to 12 MiB. A template reader sets a larger limit or a small `pageSize`. A larger body gives the error `email.ErrResponseTooLarge`. The kind of the error comes from the HTTP status of the response, as in the table above. For a too-large error, `Error.Status` is the status of the response, and it can be a 2xx status. A 2xx, 3xx, or fixed 4xx status gives `email.ErrRejected`, and a retry with the same limit gets the same body, so do not retry it. A too-large 400 or 413 response gives `email.ErrRejected`, not `email.ErrInvalid`, because the client did not read the error code. A too-large response has no wait time, so use your own backoff for `email.ErrUnavailable`.
 - Inbound messages: the 4 operations `InboundMessagesList`, `InboundMessagesGet`, `InboundMessagesGetRaw`, and `InboundMessagesGetAttachment` read the messages that the email service received. The caller needs the role `inbound_reader`, which has the scope `email:inbound:read`. A reader sees only available messages. A message that is not available, or a message that the service deleted after the 72 hour retention, gives 404 `inbound_message_not_found`. An attachment index that does not exist gives 404 `attachment_not_found`. Do not retry a 404.
 - Inbound response limits: a reader of inbound messages sets `WithMaxResponseBytes(64 << 20)`. `InboundMessagesGet` has a maximum of about 30 MiB, because `text` and `html` have 2 MiB each in bytes and JSON escape characters can make each of them 12 MiB. `InboundMessagesGetRaw` has a maximum of 40 MB. `InboundMessagesGetAttachment` is smaller than the raw message.
 - Timeout and memory: `Config.Timeout` (default `10s`) includes the read of the full body. A reader of raw messages and attachments sets a larger `EMAIL__TIMEOUT` or uses a second client. The `*WithResponse` methods read the full body into memory. The methods of `Client` give the `*http.Response`, and the caller can stream the body.
@@ -2398,10 +2400,16 @@ Rules and limits:
 - Relay of bytes: a consumer that sends the bytes of `InboundMessagesGetRaw` or `InboundMessagesGetAttachment` to a browser sets its own headers. It sets `Content-Type` to a fixed safe value, for example `application/octet-stream`. It sets `X-Content-Type-Options: nosniff` and `Content-Disposition: attachment`. It does not let the server sniff the type, because HTML bytes can then run as a page on the origin of the consumer.
 - `text` and `html` have a maximum of 2 MiB in bytes. The content is from an unknown sender. Sanitize `html` before you show it. The HTML sanitize rule of the contract applies to the service output, and the client does not change the data.
 - The client does not check the patterns and length limits of the contract. The service enforces them.
-- Audit: each read of an inbound message by one of the 4 operations leaves the audit entry `email:inbound_message:read` in the email service. The client has no code for it.
 - The email provider is a setting of the email service and not of the caller. The client has no provider type, field, or name.
 - The client does not have the operation that an email provider calls to send delivery notifications. A service never calls it.
 - The update steps of the generated client are the same as for `clients/identity`. Copy the 3 OpenAPI files of the new tag.
+
+#### Upgrade to v0.18.0
+
+- In `clients/email`, a too-large response now gets its kind from the HTTP status. Before, each too-large response gave `email.ErrRejected`.
+- A too-large 401 or 403 response now gives `email.ErrDenied`. A too-large 408, 429, or 5xx response now gives `email.ErrUnavailable`. Other statuses still give `email.ErrRejected`.
+- `Error.Status` is now the status of the response for a too-large error. Before, it was 0. The text of the error now has the status.
+- A caller that retries on `email.ErrUnavailable` now also retries a too-large proxy error page. Check that your retry has a backoff and a limit.
 
 ## eventtypes
 

@@ -114,3 +114,26 @@ func TestI2bInboundRawLimit(t *testing.T) {
 		t.Errorf("err = %v", got)
 	}
 }
+
+// I2: a 503 with a 2 MiB body on the inbound raw read, with an issuer token.
+func TestI2InboundRaw503TooLarge(t *testing.T) {
+	iss := issuer.New(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write(bytes.Repeat([]byte("x"), 2<<20))
+	}))
+	t.Cleanup(srv.Close)
+	ts := tokenFunc(func(_ context.Context, aud string, _ ...string) (string, error) {
+		return iss.Mint(t, issuer.Claims{Audience: aud, Scope: inboundScope}), nil
+	})
+	c, err := email.New(email.Config{URL: srv.URL, Timeout: 10 * time.Second, AllowInsecureHTTP: true}, ts, []string{inboundScope})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.InboundMessagesGetRawWithResponse(context.Background(), email.ResourceId{})
+	got := email.RequestError(err)
+	var ee *email.Error
+	if !errors.Is(got, email.ErrUnavailable) || !errors.Is(got, email.ErrResponseTooLarge) || !errors.As(got, &ee) || ee.Status != http.StatusServiceUnavailable {
+		t.Errorf("err = %v", got)
+	}
+}
