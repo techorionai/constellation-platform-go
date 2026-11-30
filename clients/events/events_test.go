@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -277,15 +278,17 @@ func TestU9TooLargeByStatus(t *testing.T) {
 		{429, eventtypes.ErrUnavailable, true}, {400, eventtypes.ErrRejected, false},
 	}
 	for _, c := range cases {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Length", "99999999")
-			w.WriteHeader(c.status)
-		}))
-		_, err := eventtypes.Registry(events.NewEventTypeRegistry(newClient(t, srv.URL, okTokens()))).Register(context.Background(), testReg)
-		srv.Close()
-		var ue *eventtypes.UnavailableError
-		if !errors.Is(err, c.want) || !errors.Is(err, events.ErrResponseTooLarge) || errors.As(err, &ue) != c.unavail {
-			t.Errorf("status %d: err = %v", c.status, err)
-		}
+		t.Run(strconv.Itoa(c.status), func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Length", "99999999")
+				w.WriteHeader(c.status)
+			}))
+			t.Cleanup(srv.Close)
+			_, err := eventtypes.Registry(events.NewEventTypeRegistry(newClient(t, srv.URL, okTokens()))).Register(context.Background(), testReg)
+			var ue *eventtypes.UnavailableError
+			if !errors.Is(err, c.want) || !errors.Is(err, events.ErrResponseTooLarge) || errors.As(err, &ue) != c.unavail {
+				t.Errorf("err = %v", err)
+			}
+		})
 	}
 }

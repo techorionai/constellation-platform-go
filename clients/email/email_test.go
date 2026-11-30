@@ -288,6 +288,12 @@ func TestU4ErrorMap(t *testing.T) {
 		if d, ok := email.RetryAfter(got); ok != rc.ok || d != rc.wait {
 			t.Errorf("%s: RetryAfter = %v %v", rc.name, d, ok)
 		}
+		if rc.name == "too large, U8" {
+			var ee *email.Error
+			if !errors.As(got, &ee) || ee.Status != 0 {
+				t.Errorf("%s: Status = %+v, want 0", rc.name, ee)
+			}
+		}
 	}
 	if _, ok := email.RetryAfter(errors.New("x")); ok {
 		t.Error("RetryAfter of a plain error")
@@ -409,7 +415,10 @@ func TestU3U4U5TooLargeByStatus(t *testing.T) {
 			t.Errorf("status %d: err = %v", c.status, got)
 		}
 		for _, other := range []error{email.ErrRejected, email.ErrUnavailable, email.ErrDenied} {
-			if !errors.Is(other, c.want) && errors.Is(got, other) {
+			if errors.Is(other, c.want) {
+				continue
+			}
+			if errors.Is(got, other) {
 				t.Errorf("status %d: err also matches %v", c.status, other)
 			}
 		}

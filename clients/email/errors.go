@@ -25,12 +25,13 @@ var (
 	// example a template key that exists.
 	ErrConflict = errors.New("clients/email: conflict")
 	// ErrDenied is a request that the token or the role does not allow (401 and
-	// 403, also for a too-large response). A 401 can come from an old token. A caller can get a new token and
-	// send the request one more time. A 403 is permanent for this token.
+	// 403, also for a too-large response). A 401 can come from an old token. A
+	// caller can get a new token and send the request one more time. A 403 is
+	// permanent for this token.
 	ErrDenied = errors.New("clients/email: denied")
-	// ErrUnavailable is a failure that a retry can fix, also a too-large 408,
-	// 429, or 5xx response. [RetryAfter] can give a
-	// wait time.
+	// ErrUnavailable is a failure that a retry can fix (408, 429, or 5xx, also
+	// for a too-large response). [RetryAfter] can give a wait time, but a
+	// too-large response has none.
 	ErrUnavailable = errors.New("clients/email: service unavailable")
 	// ErrRejected is another 4xx result or a 3xx result. The client does not
 	// follow a redirect.

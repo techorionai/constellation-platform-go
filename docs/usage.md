@@ -2399,6 +2399,7 @@ Rules and limits:
 - `contentType` of an attachment is the type that the sender declared. It is from an unknown sender. Do not use it as the content type of a response.
 - Relay of bytes: a consumer that sends the bytes of `InboundMessagesGetRaw` or `InboundMessagesGetAttachment` to a browser sets its own headers. It sets `Content-Type` to a fixed safe value, for example `application/octet-stream`. It sets `X-Content-Type-Options: nosniff` and `Content-Disposition: attachment`. It does not let the server sniff the type, because HTML bytes can then run as a page on the origin of the consumer.
 - `text` and `html` have a maximum of 2 MiB in bytes. The content is from an unknown sender. Sanitize `html` before you show it. The HTML sanitize rule of the contract applies to the service output, and the client does not change the data.
+- Audit: each read of an inbound message by one of the 4 operations leaves the audit entry `email:inbound_message:read` in the email service. The client has no code for it.
 - The client does not check the patterns and length limits of the contract. The service enforces them.
 - The email provider is a setting of the email service and not of the caller. The client has no provider type, field, or name.
 - The client does not have the operation that an email provider calls to send delivery notifications. A service never calls it.
