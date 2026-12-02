@@ -2404,7 +2404,7 @@ Rules and limits:
 - The client does not check the patterns and length limits of the contract. The service enforces them.
 - The email provider is a setting of the email service and not of the caller. The client has no provider type, field, or name.
 - The client does not have the operation that an email provider calls to send delivery notifications. A service never calls it.
-- `Message.MessageIdHeader` is the `Message-ID` header that the provider sent. It is non-nil only when `Message.SentAt` is non-nil. It is nil in the 202 response of `MessagesSend` before the send. It is also nil for a message with no accepted recipient, for example a `failed` or `suppressed` message. To thread a reply, read it with `MessagesGetWithResponse` after the status `sent` or `partially_sent`. Do not make your own value, because Amazon SES replaces the header.
+- `Message.MessageIdHeader` is the `Message-ID` header that the provider sent. It is non-nil only when `Message.SentAt` is non-nil. It is nil in the 202 response of `MessagesSend` before the send. It is also nil for a message with no accepted recipient, for example a `failed` or `suppressed` message. To thread a reply, read it with `MessagesGetWithResponse` after the status `sent` or `partially_sent`. Do not make your own value, because the provider can replace the header.
 - The update steps of the generated client are the same as for `clients/identity`. Copy the 3 OpenAPI files of the new tag.
 
 #### Upgrade to v0.18.0

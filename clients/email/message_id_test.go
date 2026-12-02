@@ -10,7 +10,7 @@ import (
 )
 
 func sentMessage() string {
-	return `{"id":"11111111-1111-4111-8111-111111111111","app":"demo","status":"sent","from":"a@example.com","to":["b@example.com"],"subject":"s","sendAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","sentAt":"2026-01-01T00:00:01Z","messageIdHeader":"<a@email.amazonses.com>"}`
+	return `{"id":"11111111-1111-4111-8111-111111111111","app":"demo","status":"sent","from":"a@example.com","to":["b@example.com"],"subject":"s","sendAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","sentAt":"2026-01-01T00:00:01Z","messageIdHeader":"<a@mail.example.com>"}`
 }
 
 func queuedMessage() string {
@@ -27,7 +27,7 @@ func TestU4MessageIdHeaderOnGet(t *testing.T) {
 	if resp.JSON200 == nil || resp.JSON200.SentAt == nil {
 		t.Fatalf("status %d, body %.200s", resp.StatusCode(), resp.Body)
 	}
-	if h := resp.JSON200.MessageIdHeader; h == nil || *h != "<a@email.amazonses.com>" {
+	if h := resp.JSON200.MessageIdHeader; h == nil || *h != "<a@mail.example.com>" {
 		t.Fatalf("MessageIdHeader = %v", h)
 	}
 }
