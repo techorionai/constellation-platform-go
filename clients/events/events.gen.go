@@ -15,7 +15,179 @@ import (
 	"time"
 
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for CloudEventEnvelopeDatacontenttype.
+const (
+	Applicationjson CloudEventEnvelopeDatacontenttype = "application/json"
+)
+
+// Valid indicates whether the value is a known member of the CloudEventEnvelopeDatacontenttype enum.
+func (e CloudEventEnvelopeDatacontenttype) Valid() bool {
+	switch e {
+	case Applicationjson:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudEventEnvelopeSpecversion.
+const (
+	N10 CloudEventEnvelopeSpecversion = "1.0"
+)
+
+// Valid indicates whether the value is a known member of the CloudEventEnvelopeSpecversion enum.
+func (e CloudEventEnvelopeSpecversion) Valid() bool {
+	switch e {
+	case N10:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrincipalType.
+const (
+	Agent    PrincipalType = "agent"
+	Service  PrincipalType = "service"
+	User     PrincipalType = "user"
+	Workflow PrincipalType = "workflow"
+)
+
+// Valid indicates whether the value is a known member of the PrincipalType enum.
+func (e PrincipalType) Valid() bool {
+	switch e {
+	case Agent:
+		return true
+	case Service:
+		return true
+	case User:
+		return true
+	case Workflow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookAttemptTrigger.
+const (
+	Auto   WebhookAttemptTrigger = "auto"
+	Replay WebhookAttemptTrigger = "replay"
+)
+
+// Valid indicates whether the value is a known member of the WebhookAttemptTrigger enum.
+func (e WebhookAttemptTrigger) Valid() bool {
+	switch e {
+	case Auto:
+		return true
+	case Replay:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDeliveryStatus.
+const (
+	WebhookDeliveryStatusDead      WebhookDeliveryStatus = "dead"
+	WebhookDeliveryStatusPending   WebhookDeliveryStatus = "pending"
+	WebhookDeliveryStatusSending   WebhookDeliveryStatus = "sending"
+	WebhookDeliveryStatusSucceeded WebhookDeliveryStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDeliveryStatus enum.
+func (e WebhookDeliveryStatus) Valid() bool {
+	switch e {
+	case WebhookDeliveryStatusDead:
+		return true
+	case WebhookDeliveryStatusPending:
+		return true
+	case WebhookDeliveryStatusSending:
+		return true
+	case WebhookDeliveryStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDisabledReason.
+const (
+	Admin   WebhookDisabledReason = "admin"
+	Failing WebhookDisabledReason = "failing"
+	Gone    WebhookDisabledReason = "gone"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDisabledReason enum.
+func (e WebhookDisabledReason) Valid() bool {
+	switch e {
+	case Admin:
+		return true
+	case Failing:
+		return true
+	case Gone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookErrorKind.
+const (
+	AddressRefused   WebhookErrorKind = "address_refused"
+	Connection       WebhookErrorKind = "connection"
+	EndpointDisabled WebhookErrorKind = "endpoint_disabled"
+	HttpStatus       WebhookErrorKind = "http_status"
+	MaxAge           WebhookErrorKind = "max_age"
+	Redirect         WebhookErrorKind = "redirect"
+	Timeout          WebhookErrorKind = "timeout"
+	Tls              WebhookErrorKind = "tls"
+)
+
+// Valid indicates whether the value is a known member of the WebhookErrorKind enum.
+func (e WebhookErrorKind) Valid() bool {
+	switch e {
+	case AddressRefused:
+		return true
+	case Connection:
+		return true
+	case EndpointDisabled:
+		return true
+	case HttpStatus:
+		return true
+	case MaxAge:
+		return true
+	case Redirect:
+		return true
+	case Timeout:
+		return true
+	case Tls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookReplayStatus.
+const (
+	WebhookReplayStatusDead      WebhookReplayStatus = "dead"
+	WebhookReplayStatusSucceeded WebhookReplayStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the WebhookReplayStatus enum.
+func (e WebhookReplayStatus) Valid() bool {
+	switch e {
+	case WebhookReplayStatusDead:
+		return true
+	case WebhookReplayStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
 
 // AppKey Key of an application, for example `helpdesk` or `customer_portal`.
 type AppKey = string
@@ -61,6 +233,57 @@ type CatalogEventTypePage struct {
 	// NextPageToken Token for the next page. No value means that this is the last page.
 	NextPageToken *string `json:"nextPageToken,omitempty"`
 }
+
+// CloudEventEnvelope A CloudEvent when the type of `data` is not known.
+type CloudEventEnvelope struct {
+	// Act The `act` of the token: the agent that acts for the user.
+	Act *string `json:"act,omitempty"`
+
+	// Actor The `sub` of the token: the ID of the principal.
+	Actor string `json:"actor"`
+
+	// Actortype Type of the principal in `actor`.
+	Actortype PrincipalType `json:"actortype"`
+
+	// Acttype Type of the principal in `act`. Set `act` and `acttype` together, or set neither.
+	Acttype *PrincipalType `json:"acttype,omitempty"`
+
+	// Data Data of the event.
+	Data map[string]interface{} `json:"data"`
+
+	// Datacontenttype Media type of `data`.
+	Datacontenttype CloudEventEnvelopeDatacontenttype `json:"datacontenttype"`
+
+	// Dataschema URI of the schema of `data`.
+	Dataschema *string `json:"dataschema,omitempty"`
+
+	// Id ID of the event. Unique for each `source`.
+	Id string `json:"id"`
+
+	// Source URI reference of the service that made the event, for example `/helpdesk`.
+	Source string `json:"source"`
+
+	// Specversion CloudEvents version.
+	Specversion CloudEventEnvelopeSpecversion `json:"specversion"`
+
+	// Subject ID of the resource, for example the ticket ID.
+	Subject *string `json:"subject,omitempty"`
+
+	// Time Time when the event happened.
+	Time time.Time `json:"time"`
+
+	// Traceparent W3C trace context (CloudEvents distributed tracing extension).
+	Traceparent *string `json:"traceparent,omitempty"`
+
+	// Type Type of the event.
+	Type EventType `json:"type"`
+}
+
+// CloudEventEnvelopeDatacontenttype Media type of `data`.
+type CloudEventEnvelopeDatacontenttype string
+
+// CloudEventEnvelopeSpecversion CloudEvents version.
+type CloudEventEnvelopeSpecversion string
 
 // ContentTooLarge The request body is larger than the limit of the service. The code is `content_too_large`.
 // The operator of the service sets the limit.
@@ -166,6 +389,9 @@ type NotFound = Problem
 // The only exception is `identity:admin`, the permission of full administration of the identity service.
 type PermissionKey = string
 
+// PrincipalType Type of a principal.
+type PrincipalType string
+
 // Problem Problem details for an HTTP API (RFC 9457).
 type Problem struct {
 	// Code Stable code that a machine can read, for example `ticket_not_found`.
@@ -217,6 +443,9 @@ type RegisteredEventTypesPage struct {
 	NextPageToken *string `json:"nextPageToken,omitempty"`
 }
 
+// ResourceId A UUID in lowercase text form. The pattern is RE2 syntax.
+type ResourceId = openapi_types.UUID
+
 // ServiceUnavailable The service is not available.
 type ServiceUnavailable = Problem
 
@@ -225,6 +454,580 @@ type Unauthorized = Problem
 
 // UnprocessableContent The request is well formed, but the server cannot process its content.
 type UnprocessableContent = Problem
+
+// WebhookAttempt One attempt of a delivery.
+type WebhookAttempt struct {
+	// DurationMs Duration in milliseconds.
+	DurationMs int32 `json:"durationMs"`
+
+	// ErrorKind Kind of the error. Absent if the attempt had no error.
+	ErrorKind *WebhookErrorKind `json:"errorKind,omitempty"`
+
+	// Number Number of the attempt, from 1.
+	Number int32 `json:"number"`
+
+	// StartedAt Start time of the attempt.
+	StartedAt time.Time `json:"startedAt"`
+
+	// StatusCode HTTP status. Absent if the attempt had no response.
+	StatusCode *int32 `json:"statusCode,omitempty"`
+
+	// Trigger What started the attempt.
+	Trigger WebhookAttemptTrigger `json:"trigger"`
+}
+
+// WebhookAttemptTrigger What started an attempt.
+type WebhookAttemptTrigger string
+
+// WebhookBadRequest The request is not valid. The response has the no-store headers.
+type WebhookBadRequest struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookConflict The request conflicts with the state of the resource. The response has the no-store headers.
+type WebhookConflict struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookDelivery One delivery of one event to one endpoint. It has no response body of the receiver.
+type WebhookDelivery struct {
+	// AttemptCount Count of the attempts.
+	AttemptCount int32 `json:"attemptCount"`
+
+	// CompletedAt Time at which the delivery became `succeeded` or `dead`. Absent while the delivery is open.
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
+
+	// CreatedAt Time of creation.
+	CreatedAt time.Time `json:"createdAt"`
+
+	// EndpointId ID of the endpoint.
+	EndpointId ResourceId `json:"endpointId"`
+
+	// EventId ID of the event (`id` of the CloudEvent).
+	EventId string `json:"eventId"`
+
+	// EventSource `source` of the event.
+	EventSource string `json:"eventSource"`
+
+	// EventTime Time of the event.
+	EventTime time.Time `json:"eventTime"`
+
+	// EventType Type of the event.
+	EventType EventType `json:"eventType"`
+
+	// Id ID of the delivery.
+	Id ResourceId `json:"id"`
+
+	// LastErrorKind Kind of the error of the last attempt. Absent if the last attempt had no error.
+	LastErrorKind *WebhookErrorKind `json:"lastErrorKind,omitempty"`
+
+	// LastStatusCode HTTP status of the last attempt. Absent if the last attempt had no response.
+	LastStatusCode *int32 `json:"lastStatusCode,omitempty"`
+
+	// MessageId Value of the header `webhook-id`: `msg_` and the UUID of the message.
+	MessageId string `json:"messageId"`
+
+	// NextAttemptAt Time of the next attempt. Absent if no attempt is planned.
+	NextAttemptAt *time.Time `json:"nextAttemptAt,omitempty"`
+
+	// Status Status of the delivery.
+	Status WebhookDeliveryStatus `json:"status"`
+}
+
+// WebhookDeliveryDetail A delivery with its attempts and the event. It has no response body of the receiver.
+type WebhookDeliveryDetail struct {
+	// AttemptCount Count of the attempts.
+	AttemptCount int32 `json:"attemptCount"`
+
+	// Attempts The attempts, a maximum of 100.
+	Attempts []WebhookAttempt `json:"attempts"`
+
+	// CompletedAt Time at which the delivery became `succeeded` or `dead`. Absent while the delivery is open.
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
+
+	// CreatedAt Time of creation.
+	CreatedAt time.Time `json:"createdAt"`
+
+	// EndpointId ID of the endpoint.
+	EndpointId ResourceId `json:"endpointId"`
+
+	// Event The event as the service sends it. It has the `data` of the event, which can hold personal data.
+	// A holder of `events:webhook_delivery:read` gets the `data` of each event of the endpoint.
+	Event CloudEventEnvelope `json:"event"`
+
+	// EventId ID of the event (`id` of the CloudEvent).
+	EventId string `json:"eventId"`
+
+	// EventSource `source` of the event.
+	EventSource string `json:"eventSource"`
+
+	// EventTime Time of the event.
+	EventTime time.Time `json:"eventTime"`
+
+	// EventType Type of the event.
+	EventType EventType `json:"eventType"`
+
+	// Id ID of the delivery.
+	Id ResourceId `json:"id"`
+
+	// LastErrorKind Kind of the error of the last attempt. Absent if the last attempt had no error.
+	LastErrorKind *WebhookErrorKind `json:"lastErrorKind,omitempty"`
+
+	// LastStatusCode HTTP status of the last attempt. Absent if the last attempt had no response.
+	LastStatusCode *int32 `json:"lastStatusCode,omitempty"`
+
+	// MessageId Value of the header `webhook-id`: `msg_` and the UUID of the message.
+	MessageId string `json:"messageId"`
+
+	// NextAttemptAt Time of the next attempt. Absent if no attempt is planned.
+	NextAttemptAt *time.Time `json:"nextAttemptAt,omitempty"`
+
+	// Status Status of the delivery.
+	Status WebhookDeliveryStatus `json:"status"`
+}
+
+// WebhookDeliveryPage One page of deliveries.
+type WebhookDeliveryPage struct {
+	// Items Items of the page.
+	Items []WebhookDelivery `json:"items"`
+
+	// NextPageToken Token for the next page. No value means that this is the last page.
+	NextPageToken *string `json:"nextPageToken,omitempty"`
+}
+
+// WebhookDeliveryStatus Status of a delivery. `pending`: waits for a send. `sending`: a send is in progress. `succeeded`: the receiver gave 2xx. `dead`: the service stopped the retries.
+type WebhookDeliveryStatus string
+
+// WebhookDisabledReason Why an endpoint is disabled. `admin`: an admin disabled it. `failing`: the service disabled it after failures with no success. `gone`: the receiver gave 410.
+type WebhookDisabledReason string
+
+// WebhookEndpoint A webhook endpoint. The service sends the selected events to its URL.
+// The `url` can hold a token of the receiver. Each response with this model has the no-store headers.
+// The get and list operations return the `url` to a holder of `events:webhook_endpoint:read`.
+// This model never has the `secret`. A response of get or list with a `secret` is not valid.
+type WebhookEndpoint struct {
+	// CreatedAt Time of creation.
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Description Description. It is untrusted text from an admin. A consumer must escape it.
+	Description *string `json:"description,omitempty"`
+
+	// DisabledAt Time at which the endpoint was disabled. Absent if the endpoint is enabled.
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
+
+	// DisabledReason Why the endpoint is disabled. Absent if the endpoint is enabled.
+	DisabledReason *WebhookDisabledReason `json:"disabledReason,omitempty"`
+
+	// Enabled True if the service sends events to the endpoint.
+	Enabled bool `json:"enabled"`
+
+	// EventTypes Event types that the service sends to the endpoint.
+	EventTypes []EventType `json:"eventTypes"`
+
+	// FailingSince Time of the first failed delivery of the current failure series. Absent if no failure series is open.
+	FailingSince *time.Time `json:"failingSince,omitempty"`
+
+	// Filter CEL filter over the event. The service limits it to 4096 bytes. An event is sent only if the result is `true`.
+	// The limits of the parser, the cost, and the time, and the rule for an evaluation error, are in "CEL filter" of "Outgoing webhooks" in `docs/conventions.md`.
+	Filter *string `json:"filter,omitempty"`
+
+	// Id ID of the endpoint.
+	Id ResourceId `json:"id"`
+
+	// PreviousSecretExpiresAt End of the grace time after a rotation. Until this time, the service signs with the old secret too.
+	PreviousSecretExpiresAt *time.Time `json:"previousSecretExpiresAt,omitempty"`
+
+	// Revision Version of the endpoint. It increases with each change.
+	Revision int32 `json:"revision"`
+
+	// SecretRotatedAt Time of the last secret rotation. Absent if the secret never rotated.
+	SecretRotatedAt *time.Time `json:"secretRotatedAt,omitempty"`
+
+	// UpdatedAt Time of the last change.
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// Url URL of the receiver. It has the form `https://` and a host. It can hold a token of the receiver. The service returns it in full to a holder of `events:webhook_endpoint:read`.
+	Url string `json:"url"`
+}
+
+// WebhookEndpointCreate Request to create an endpoint. The endpoint is enabled.
+type WebhookEndpointCreate struct {
+	// Description Description.
+	Description *string `json:"description,omitempty"`
+
+	// EventTypes Event types to send.
+	EventTypes []EventType `json:"eventTypes"`
+
+	// Filter CEL filter.
+	Filter *string `json:"filter,omitempty"`
+
+	// Url URL of the receiver.
+	Url string `json:"url"`
+}
+
+// WebhookEndpointPage One page of endpoints.
+type WebhookEndpointPage struct {
+	// Items Items of the page.
+	Items []WebhookEndpoint `json:"items"`
+
+	// NextPageToken Token for the next page. No value means that this is the last page.
+	NextPageToken *string `json:"nextPageToken,omitempty"`
+}
+
+// WebhookEndpointUpdate Request to change an endpoint. A field that is not in the body does not change.
+// `null` for `description` or `filter` deletes the value.
+type WebhookEndpointUpdate struct {
+	// Description Description. `null` deletes it.
+	Description *string `json:"description,omitempty"`
+
+	// EventTypes Event types to send.
+	EventTypes *[]EventType `json:"eventTypes,omitempty"`
+
+	// Filter CEL filter. `null` deletes it.
+	Filter *string `json:"filter,omitempty"`
+
+	// Url URL of the receiver.
+	Url *string `json:"url,omitempty"`
+}
+
+// WebhookEndpointWithSecret An endpoint and its signing secret. Only the operations create and rotate give the secret. The service shows it only once.
+type WebhookEndpointWithSecret struct {
+	// CreatedAt Time of creation.
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Description Description. It is untrusted text from an admin. A consumer must escape it.
+	Description *string `json:"description,omitempty"`
+
+	// DisabledAt Time at which the endpoint was disabled. Absent if the endpoint is enabled.
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
+
+	// DisabledReason Why the endpoint is disabled. Absent if the endpoint is enabled.
+	DisabledReason *WebhookDisabledReason `json:"disabledReason,omitempty"`
+
+	// Enabled True if the service sends events to the endpoint.
+	Enabled bool `json:"enabled"`
+
+	// EventTypes Event types that the service sends to the endpoint.
+	EventTypes []EventType `json:"eventTypes"`
+
+	// FailingSince Time of the first failed delivery of the current failure series. Absent if no failure series is open.
+	FailingSince *time.Time `json:"failingSince,omitempty"`
+
+	// Filter CEL filter over the event. The service limits it to 4096 bytes. An event is sent only if the result is `true`.
+	// The limits of the parser, the cost, and the time, and the rule for an evaluation error, are in "CEL filter" of "Outgoing webhooks" in `docs/conventions.md`.
+	Filter *string `json:"filter,omitempty"`
+
+	// Id ID of the endpoint.
+	Id ResourceId `json:"id"`
+
+	// PreviousSecretExpiresAt End of the grace time after a rotation. Until this time, the service signs with the old secret too.
+	PreviousSecretExpiresAt *time.Time `json:"previousSecretExpiresAt,omitempty"`
+
+	// Revision Version of the endpoint. It increases with each change.
+	Revision int32 `json:"revision"`
+
+	// Secret Signing secret. The service does not return it again.
+	Secret WebhookSecret `json:"secret"`
+
+	// SecretRotatedAt Time of the last secret rotation. Absent if the secret never rotated.
+	SecretRotatedAt *time.Time `json:"secretRotatedAt,omitempty"`
+
+	// UpdatedAt Time of the last change.
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// Url URL of the receiver. It has the form `https://` and a host. It can hold a token of the receiver. The service returns it in full to a holder of `events:webhook_endpoint:read`.
+	Url string `json:"url"`
+}
+
+// WebhookErrorKind Kind of the last error of a delivery.
+type WebhookErrorKind string
+
+// WebhookForbidden The principal does not have the permission. The response has the no-store headers.
+type WebhookForbidden struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// MissingScopes Permissions that the principal lacks. An agent uses them to ask the user for approval.
+	MissingScopes *[]PermissionKey `json:"missingScopes,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookInternalServerError The service has an internal error. The response has the no-store headers.
+type WebhookInternalServerError struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookNotFound The webhook endpoint does not exist. The response has the no-store headers.
+type WebhookNotFound struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookReplayRange Request to replay the deliveries of a time range.
+type WebhookReplayRange struct {
+	// From Start of the range. It is inclusive. It filters `createdAt`.
+	From time.Time `json:"from"`
+
+	// Statuses Statuses to replay.
+	Statuses *[]WebhookReplayStatus `json:"statuses,omitempty"`
+
+	// To End of the range. It is exclusive. It filters `createdAt`.
+	To time.Time `json:"to"`
+}
+
+// WebhookReplayResult Result of a range replay.
+type WebhookReplayResult struct {
+	// Count Count of the deliveries that the service set to `pending`.
+	Count int32 `json:"count"`
+}
+
+// WebhookReplayStatus Statuses that a range replay can select.
+type WebhookReplayStatus string
+
+// WebhookSecret The secret of an endpoint. It has the form `whsec_` and the standard base64 of 32 random bytes.
+type WebhookSecret = string
+
+// WebhookServiceUnavailable The service is not available. The response has the no-store headers.
+type WebhookServiceUnavailable struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookTooManyRequests The client sent too many requests. The response has the no-store headers.
+type WebhookTooManyRequests struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookUnauthorized The request has no valid credentials. The response has the no-store headers.
+type WebhookUnauthorized struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookUnprocessableContent The request is well formed, but the service cannot process its content. The response has the no-store headers.
+type WebhookUnprocessableContent struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
 
 // CursorPageParamsPageSize defines model for CursorPageParams.pageSize.
 type CursorPageParamsPageSize = int32
@@ -237,6 +1040,15 @@ type RegistrationPageParamsPageSize = int32
 
 // RegistrationPageParamsPageToken defines model for RegistrationPageParams.pageToken.
 type RegistrationPageParamsPageToken = string
+
+// WebhookDeliveryFiltersFrom defines model for WebhookDeliveryFilters.from.
+type WebhookDeliveryFiltersFrom = time.Time
+
+// WebhookDeliveryFiltersStatus Status of a delivery. `pending`: waits for a send. `sending`: a send is in progress. `succeeded`: the receiver gave 2xx. `dead`: the service stopped the retries.
+type WebhookDeliveryFiltersStatus = WebhookDeliveryStatus
+
+// WebhookDeliveryFiltersTo defines model for WebhookDeliveryFilters.to.
+type WebhookDeliveryFiltersTo = time.Time
 
 // EventTypeRegistrationsListParams defines parameters for EventTypeRegistrationsList.
 type EventTypeRegistrationsListParams struct {
@@ -262,8 +1074,44 @@ type EventTypesListParams struct {
 	IncludeRemoved *bool `form:"includeRemoved,omitempty" json:"includeRemoved,omitempty"`
 }
 
+// WebhookEndpointsListParams defines parameters for WebhookEndpointsList.
+type WebhookEndpointsListParams struct {
+	// PageToken Opaque token from `nextPageToken` of the previous page.
+	PageToken *CursorPageParamsPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// PageSize Maximum number of items in the page.
+	PageSize *CursorPageParamsPageSize `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+}
+
+// WebhookDeliveriesListParams defines parameters for WebhookDeliveriesList.
+type WebhookDeliveriesListParams struct {
+	// PageToken Opaque token from `nextPageToken` of the previous page.
+	PageToken *CursorPageParamsPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// PageSize Maximum number of items in the page.
+	PageSize *CursorPageParamsPageSize `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+
+	// Status Show only deliveries with this status.
+	Status *WebhookDeliveryFiltersStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// From Show only deliveries with `createdAt` at or after this time (inclusive). It filters `createdAt`.
+	From *WebhookDeliveryFiltersFrom `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Show only deliveries with `createdAt` before this time (exclusive). It filters `createdAt`.
+	To *WebhookDeliveryFiltersTo `form:"to,omitempty" json:"to,omitempty"`
+}
+
 // EventTypeRegistrationsRegisterJSONRequestBody defines body for EventTypeRegistrationsRegister for application/json ContentType.
 type EventTypeRegistrationsRegisterJSONRequestBody = EventTypeRegistration
+
+// WebhookEndpointsCreateJSONRequestBody defines body for WebhookEndpointsCreate for application/json ContentType.
+type WebhookEndpointsCreateJSONRequestBody = WebhookEndpointCreate
+
+// WebhookEndpointsUpdateJSONRequestBody defines body for WebhookEndpointsUpdate for application/json ContentType.
+type WebhookEndpointsUpdateJSONRequestBody = WebhookEndpointUpdate
+
+// WebhookDeliveriesReplayRangeJSONRequestBody defines body for WebhookDeliveriesReplayRange for application/json ContentType.
+type WebhookDeliveriesReplayRangeJSONRequestBody = WebhookReplayRange
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -462,6 +1310,169 @@ type ClientInterface interface {
 	// A `{type}` value that does not exist or does not match its pattern gives 404 `event_type_not_found`.
 	// Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
 	EventTypesGet(ctx context.Context, pType EventType, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookEndpointsList performs a GET /v1/webhook-endpoints (the `WebhookEndpointsList` operationId) request.
+	//
+	// List the endpoints in the order of `createdAt` descending, then `id` descending. Each item has the `url` but not the secret.
+	// A bad page token gives 400 `invalid_page_token`.
+	WebhookEndpointsList(ctx context.Context, params *WebhookEndpointsListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookEndpointsCreateWithBody performs a POST /v1/webhook-endpoints (the `WebhookEndpointsCreate` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create an endpoint. It is enabled. The response is 201 and has the `secret`. The service shows the secret only once.
+	// The secret has the form `whsec_` and the standard base64 of 32 random bytes.
+	// Error codes of `UnprocessableContent`: `invalid_webhook_url` (`/url`) for a URL that is not an absolute URL,
+	// has a scheme other than `https` (or `http` when the operator allows it), has user info or a fragment, or has more than 2048 characters.
+	// `webhook_url_refused` (`/url`) for an IP literal in a refused range, or for the name `localhost` or a name under `.localhost`.
+	// The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
+	// The service checks the address again at each connection, as "Address rules" in `docs/conventions.md` says.
+	// A host that is not a DNS name or a canonical IP literal gives 422 `invalid_webhook_url`.
+	// `unknown_event_type` (`/eventTypes/<i>`) for a type that is not in the catalog.
+	// `invalid_filter` (`/filter`) for a CEL filter that does not compile. The `FieldError.message` has the compiler message with a maximum of 512 characters.
+	// `limit_exceeded` for more endpoints than the maximum. `validation_failed` for other errors.
+	// The operation writes an audit entry with the action `events:webhook_endpoint:create`.
+	// A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+	// The entries have no secret and no URL.
+	// The service publishes the event `events.webhook_endpoint.created`.
+	WebhookEndpointsCreateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookEndpointsCreate performs a POST /v1/webhook-endpoints (the `WebhookEndpointsCreate` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Create an endpoint. It is enabled. The response is 201 and has the `secret`. The service shows the secret only once.
+	// The secret has the form `whsec_` and the standard base64 of 32 random bytes.
+	// Error codes of `UnprocessableContent`: `invalid_webhook_url` (`/url`) for a URL that is not an absolute URL,
+	// has a scheme other than `https` (or `http` when the operator allows it), has user info or a fragment, or has more than 2048 characters.
+	// `webhook_url_refused` (`/url`) for an IP literal in a refused range, or for the name `localhost` or a name under `.localhost`.
+	// The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
+	// The service checks the address again at each connection, as "Address rules" in `docs/conventions.md` says.
+	// A host that is not a DNS name or a canonical IP literal gives 422 `invalid_webhook_url`.
+	// `unknown_event_type` (`/eventTypes/<i>`) for a type that is not in the catalog.
+	// `invalid_filter` (`/filter`) for a CEL filter that does not compile. The `FieldError.message` has the compiler message with a maximum of 512 characters.
+	// `limit_exceeded` for more endpoints than the maximum. `validation_failed` for other errors.
+	// The operation writes an audit entry with the action `events:webhook_endpoint:create`.
+	// A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+	// The entries have no secret and no URL.
+	// The service publishes the event `events.webhook_endpoint.created`.
+	WebhookEndpointsCreate(ctx context.Context, body WebhookEndpointsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookEndpointsDelete performs a DELETE /v1/webhook-endpoints/{id} (the `WebhookEndpointsDelete` operationId) request.
+	//
+	// Delete an endpoint and its deliveries.
+	// The operation writes an audit entry with the action `events:webhook_endpoint:delete`. A 403 writes an entry with the result `denied`.
+	// It publishes the event `events.webhook_endpoint.deleted`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookEndpointsDelete(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookEndpointsGet performs a GET /v1/webhook-endpoints/{id} (the `WebhookEndpointsGet` operationId) request.
+	//
+	// Get one endpoint. It does not have the secret. It has the `url`, which can hold a token of the receiver.
+	// An `{id}` value that does not exist gives 404 `webhook_endpoint_not_found`.
+	WebhookEndpointsGet(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookEndpointsUpdateWithBody performs a PATCH /v1/webhook-endpoints/{id} (the `WebhookEndpointsUpdate` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Change an endpoint. A field that is not in the body does not change. `null` for `description` or `filter` deletes the value.
+	// The error codes of `UnprocessableContent` are the codes of `create`.
+	// An update with no real change gives 200, writes no audit entry, and writes no event.
+	// A change writes an audit entry with the action `events:webhook_endpoint:update` and the names of the changed fields.
+	// It publishes the event `events.webhook_endpoint.updated`. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+	// The entries have no secret and no URL.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookEndpointsUpdateWithBody(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookEndpointsUpdate performs a PATCH /v1/webhook-endpoints/{id} (the `WebhookEndpointsUpdate` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Change an endpoint. A field that is not in the body does not change. `null` for `description` or `filter` deletes the value.
+	// The error codes of `UnprocessableContent` are the codes of `create`.
+	// An update with no real change gives 200, writes no audit entry, and writes no event.
+	// A change writes an audit entry with the action `events:webhook_endpoint:update` and the names of the changed fields.
+	// It publishes the event `events.webhook_endpoint.updated`. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+	// The entries have no secret and no URL.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookEndpointsUpdate(ctx context.Context, id ResourceId, body WebhookEndpointsUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookDeliveriesList performs a GET /v1/webhook-endpoints/{id}/deliveries (the `WebhookDeliveriesList` operationId) request.
+	//
+	// List the deliveries of an endpoint in the order of `createdAt` descending, then `id` descending.
+	// The filters are `status`, `from`, and `to`. `from` and `to` filter `createdAt`. They have the rules of "Time range filters" in `docs/conventions.md`.
+	// A `from` that is not before `to` gives 400 `invalid_parameter`.
+	// No delivery has a response body of the receiver. The list does not show a delivery after the retention period.
+	// An invalid filter gives 400 `invalid_parameter`. A bad page token gives 400 `invalid_page_token`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookDeliveriesList(ctx context.Context, id ResourceId, params *WebhookDeliveriesListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookDeliveriesReplayRangeWithBody performs a POST /v1/webhook-endpoints/{id}/deliveries/replay (the `WebhookDeliveriesReplayRange` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replay the deliveries of a time range. `from` and `to` filter `createdAt`. `from` is inclusive and `to` is exclusive.
+	// `statuses` has the default `["dead"]`. The values are `dead` and `succeeded`.
+	// A `from` that is not before `to` gives 422 `validation_failed` with the pointer `/from`.
+	// A disabled endpoint gives 409 `webhook_endpoint_disabled` and changes nothing.
+	// The response is 202 with `count`. More than 10000 matched deliveries give 422 `replay_range_too_large` and change nothing.
+	// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+	// A 422 writes an entry with the result `invalid`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookDeliveriesReplayRangeWithBody(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookDeliveriesReplayRange performs a POST /v1/webhook-endpoints/{id}/deliveries/replay (the `WebhookDeliveriesReplayRange` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replay the deliveries of a time range. `from` and `to` filter `createdAt`. `from` is inclusive and `to` is exclusive.
+	// `statuses` has the default `["dead"]`. The values are `dead` and `succeeded`.
+	// A `from` that is not before `to` gives 422 `validation_failed` with the pointer `/from`.
+	// A disabled endpoint gives 409 `webhook_endpoint_disabled` and changes nothing.
+	// The response is 202 with `count`. More than 10000 matched deliveries give 422 `replay_range_too_large` and change nothing.
+	// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+	// A 422 writes an entry with the result `invalid`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookDeliveriesReplayRange(ctx context.Context, id ResourceId, body WebhookDeliveriesReplayRangeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookDeliveriesGet performs a GET /v1/webhook-endpoints/{id}/deliveries/{deliveryId} (the `WebhookDeliveriesGet` operationId) request.
+	//
+	// Get one delivery with its attempts and the event. A maximum of 100 attempts. No field has the response body of the receiver.
+	// The event has its `data`. The permission `events:webhook_delivery:read` gives access to the `data` of the events of the endpoint.
+	// A delivery of another endpoint, of a deleted endpoint, or after the retention period gives 404 `webhook_delivery_not_found`.
+	// An endpoint that does not exist gives 404 `webhook_endpoint_not_found`.
+	WebhookDeliveriesGet(ctx context.Context, id ResourceId, deliveryId ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookDeliveriesReplay performs a POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay (the `WebhookDeliveriesReplay` operationId) request.
+	//
+	// Replay one delivery. The response is 202 with the delivery. The service sets the delivery to `pending` and starts a new age window.
+	// A `pending` or `sending` delivery gives 409 `webhook_delivery_in_progress`. A disabled endpoint gives 409 `webhook_endpoint_disabled`.
+	// The `webhook-id` of the replay is the same as for the first attempt. The receiver must delete duplicates by `webhook-id`.
+	// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+	// Error codes of `NotFound`: `webhook_endpoint_not_found` and `webhook_delivery_not_found`.
+	WebhookDeliveriesReplay(ctx context.Context, id ResourceId, deliveryId ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookEndpointsDisable performs a POST /v1/webhook-endpoints/{id}/disable (the `WebhookEndpointsDisable` operationId) request.
+	//
+	// Disable an endpoint. `disabledReason` is `admin`. The service stops new deliveries to it. A disabled endpoint stays disabled (200, no change).
+	// The operation writes an audit entry with the action `events:webhook_endpoint:disable`. A 403 writes an entry with the result `denied`.
+	// It publishes the event `events.webhook_endpoint.disabled` with the reason `admin`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookEndpointsDisable(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookEndpointsEnable performs a POST /v1/webhook-endpoints/{id}/enable (the `WebhookEndpointsEnable` operationId) request.
+	//
+	// Enable an endpoint. This also clears `disabledReason`, `disabledAt`, and `failingSince`. An enabled endpoint stays enabled (200, no change).
+	// The operation writes an audit entry with the action `events:webhook_endpoint:enable`. A 403 writes an entry with the result `denied`.
+	// It publishes the event `events.webhook_endpoint.enabled`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookEndpointsEnable(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WebhookEndpointsRotateSecret performs a POST /v1/webhook-endpoints/{id}/rotate-secret (the `WebhookEndpointsRotateSecret` operationId) request.
+	//
+	// Make a new secret. The response has the new `secret`. The service shows it only once.
+	// During the grace time (default 24 hours), the service signs with the new and the old secret. `previousSecretExpiresAt` gives the end.
+	// The operation writes an audit entry with the action `events:webhook_endpoint:rotate_secret`. The entry has no secret.
+	// A 403 writes an entry with the result `denied`.
+	// It publishes the event `events.webhook_endpoint.secret_rotated`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookEndpointsRotateSecret(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 // EventTypeRegistrationsList performs a GET /v1/event-type-registrations (the `EventTypeRegistrationsList` operationId) request.
@@ -638,6 +1649,319 @@ func (c *Client) EventTypesList(ctx context.Context, params *EventTypesListParam
 // Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
 func (c *Client) EventTypesGet(ctx context.Context, pType EventType, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEventTypesGetRequest(c.Server, pType)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookEndpointsList performs a GET /v1/webhook-endpoints (the `WebhookEndpointsList` operationId) request.
+//
+// List the endpoints in the order of `createdAt` descending, then `id` descending. Each item has the `url` but not the secret.
+// A bad page token gives 400 `invalid_page_token`.
+func (c *Client) WebhookEndpointsList(ctx context.Context, params *WebhookEndpointsListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookEndpointsListRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookEndpointsCreateWithBody performs a POST /v1/webhook-endpoints (the `WebhookEndpointsCreate` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create an endpoint. It is enabled. The response is 201 and has the `secret`. The service shows the secret only once.
+// The secret has the form `whsec_` and the standard base64 of 32 random bytes.
+// Error codes of `UnprocessableContent`: `invalid_webhook_url` (`/url`) for a URL that is not an absolute URL,
+// has a scheme other than `https` (or `http` when the operator allows it), has user info or a fragment, or has more than 2048 characters.
+// `webhook_url_refused` (`/url`) for an IP literal in a refused range, or for the name `localhost` or a name under `.localhost`.
+// The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
+// The service checks the address again at each connection, as "Address rules" in `docs/conventions.md` says.
+// A host that is not a DNS name or a canonical IP literal gives 422 `invalid_webhook_url`.
+// `unknown_event_type` (`/eventTypes/<i>`) for a type that is not in the catalog.
+// `invalid_filter` (`/filter`) for a CEL filter that does not compile. The `FieldError.message` has the compiler message with a maximum of 512 characters.
+// `limit_exceeded` for more endpoints than the maximum. `validation_failed` for other errors.
+// The operation writes an audit entry with the action `events:webhook_endpoint:create`.
+// A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+// The entries have no secret and no URL.
+// The service publishes the event `events.webhook_endpoint.created`.
+func (c *Client) WebhookEndpointsCreateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookEndpointsCreateRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookEndpointsCreate performs a POST /v1/webhook-endpoints (the `WebhookEndpointsCreate` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Create an endpoint. It is enabled. The response is 201 and has the `secret`. The service shows the secret only once.
+// The secret has the form `whsec_` and the standard base64 of 32 random bytes.
+// Error codes of `UnprocessableContent`: `invalid_webhook_url` (`/url`) for a URL that is not an absolute URL,
+// has a scheme other than `https` (or `http` when the operator allows it), has user info or a fragment, or has more than 2048 characters.
+// `webhook_url_refused` (`/url`) for an IP literal in a refused range, or for the name `localhost` or a name under `.localhost`.
+// The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
+// The service checks the address again at each connection, as "Address rules" in `docs/conventions.md` says.
+// A host that is not a DNS name or a canonical IP literal gives 422 `invalid_webhook_url`.
+// `unknown_event_type` (`/eventTypes/<i>`) for a type that is not in the catalog.
+// `invalid_filter` (`/filter`) for a CEL filter that does not compile. The `FieldError.message` has the compiler message with a maximum of 512 characters.
+// `limit_exceeded` for more endpoints than the maximum. `validation_failed` for other errors.
+// The operation writes an audit entry with the action `events:webhook_endpoint:create`.
+// A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+// The entries have no secret and no URL.
+// The service publishes the event `events.webhook_endpoint.created`.
+func (c *Client) WebhookEndpointsCreate(ctx context.Context, body WebhookEndpointsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookEndpointsCreateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookEndpointsDelete performs a DELETE /v1/webhook-endpoints/{id} (the `WebhookEndpointsDelete` operationId) request.
+//
+// Delete an endpoint and its deliveries.
+// The operation writes an audit entry with the action `events:webhook_endpoint:delete`. A 403 writes an entry with the result `denied`.
+// It publishes the event `events.webhook_endpoint.deleted`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *Client) WebhookEndpointsDelete(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookEndpointsDeleteRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookEndpointsGet performs a GET /v1/webhook-endpoints/{id} (the `WebhookEndpointsGet` operationId) request.
+//
+// Get one endpoint. It does not have the secret. It has the `url`, which can hold a token of the receiver.
+// An `{id}` value that does not exist gives 404 `webhook_endpoint_not_found`.
+func (c *Client) WebhookEndpointsGet(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookEndpointsGetRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookEndpointsUpdateWithBody performs a PATCH /v1/webhook-endpoints/{id} (the `WebhookEndpointsUpdate` operationId) request,
+// with any type of body and a specified content type.
+//
+// Change an endpoint. A field that is not in the body does not change. `null` for `description` or `filter` deletes the value.
+// The error codes of `UnprocessableContent` are the codes of `create`.
+// An update with no real change gives 200, writes no audit entry, and writes no event.
+// A change writes an audit entry with the action `events:webhook_endpoint:update` and the names of the changed fields.
+// It publishes the event `events.webhook_endpoint.updated`. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+// The entries have no secret and no URL.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *Client) WebhookEndpointsUpdateWithBody(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookEndpointsUpdateRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookEndpointsUpdate performs a PATCH /v1/webhook-endpoints/{id} (the `WebhookEndpointsUpdate` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Change an endpoint. A field that is not in the body does not change. `null` for `description` or `filter` deletes the value.
+// The error codes of `UnprocessableContent` are the codes of `create`.
+// An update with no real change gives 200, writes no audit entry, and writes no event.
+// A change writes an audit entry with the action `events:webhook_endpoint:update` and the names of the changed fields.
+// It publishes the event `events.webhook_endpoint.updated`. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+// The entries have no secret and no URL.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *Client) WebhookEndpointsUpdate(ctx context.Context, id ResourceId, body WebhookEndpointsUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookEndpointsUpdateRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookDeliveriesList performs a GET /v1/webhook-endpoints/{id}/deliveries (the `WebhookDeliveriesList` operationId) request.
+//
+// List the deliveries of an endpoint in the order of `createdAt` descending, then `id` descending.
+// The filters are `status`, `from`, and `to`. `from` and `to` filter `createdAt`. They have the rules of "Time range filters" in `docs/conventions.md`.
+// A `from` that is not before `to` gives 400 `invalid_parameter`.
+// No delivery has a response body of the receiver. The list does not show a delivery after the retention period.
+// An invalid filter gives 400 `invalid_parameter`. A bad page token gives 400 `invalid_page_token`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *Client) WebhookDeliveriesList(ctx context.Context, id ResourceId, params *WebhookDeliveriesListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookDeliveriesListRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookDeliveriesReplayRangeWithBody performs a POST /v1/webhook-endpoints/{id}/deliveries/replay (the `WebhookDeliveriesReplayRange` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replay the deliveries of a time range. `from` and `to` filter `createdAt`. `from` is inclusive and `to` is exclusive.
+// `statuses` has the default `["dead"]`. The values are `dead` and `succeeded`.
+// A `from` that is not before `to` gives 422 `validation_failed` with the pointer `/from`.
+// A disabled endpoint gives 409 `webhook_endpoint_disabled` and changes nothing.
+// The response is 202 with `count`. More than 10000 matched deliveries give 422 `replay_range_too_large` and change nothing.
+// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+// A 422 writes an entry with the result `invalid`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *Client) WebhookDeliveriesReplayRangeWithBody(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookDeliveriesReplayRangeRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookDeliveriesReplayRange performs a POST /v1/webhook-endpoints/{id}/deliveries/replay (the `WebhookDeliveriesReplayRange` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replay the deliveries of a time range. `from` and `to` filter `createdAt`. `from` is inclusive and `to` is exclusive.
+// `statuses` has the default `["dead"]`. The values are `dead` and `succeeded`.
+// A `from` that is not before `to` gives 422 `validation_failed` with the pointer `/from`.
+// A disabled endpoint gives 409 `webhook_endpoint_disabled` and changes nothing.
+// The response is 202 with `count`. More than 10000 matched deliveries give 422 `replay_range_too_large` and change nothing.
+// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+// A 422 writes an entry with the result `invalid`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *Client) WebhookDeliveriesReplayRange(ctx context.Context, id ResourceId, body WebhookDeliveriesReplayRangeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookDeliveriesReplayRangeRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookDeliveriesGet performs a GET /v1/webhook-endpoints/{id}/deliveries/{deliveryId} (the `WebhookDeliveriesGet` operationId) request.
+//
+// Get one delivery with its attempts and the event. A maximum of 100 attempts. No field has the response body of the receiver.
+// The event has its `data`. The permission `events:webhook_delivery:read` gives access to the `data` of the events of the endpoint.
+// A delivery of another endpoint, of a deleted endpoint, or after the retention period gives 404 `webhook_delivery_not_found`.
+// An endpoint that does not exist gives 404 `webhook_endpoint_not_found`.
+func (c *Client) WebhookDeliveriesGet(ctx context.Context, id ResourceId, deliveryId ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookDeliveriesGetRequest(c.Server, id, deliveryId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookDeliveriesReplay performs a POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay (the `WebhookDeliveriesReplay` operationId) request.
+//
+// Replay one delivery. The response is 202 with the delivery. The service sets the delivery to `pending` and starts a new age window.
+// A `pending` or `sending` delivery gives 409 `webhook_delivery_in_progress`. A disabled endpoint gives 409 `webhook_endpoint_disabled`.
+// The `webhook-id` of the replay is the same as for the first attempt. The receiver must delete duplicates by `webhook-id`.
+// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+// Error codes of `NotFound`: `webhook_endpoint_not_found` and `webhook_delivery_not_found`.
+func (c *Client) WebhookDeliveriesReplay(ctx context.Context, id ResourceId, deliveryId ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookDeliveriesReplayRequest(c.Server, id, deliveryId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookEndpointsDisable performs a POST /v1/webhook-endpoints/{id}/disable (the `WebhookEndpointsDisable` operationId) request.
+//
+// Disable an endpoint. `disabledReason` is `admin`. The service stops new deliveries to it. A disabled endpoint stays disabled (200, no change).
+// The operation writes an audit entry with the action `events:webhook_endpoint:disable`. A 403 writes an entry with the result `denied`.
+// It publishes the event `events.webhook_endpoint.disabled` with the reason `admin`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *Client) WebhookEndpointsDisable(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookEndpointsDisableRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookEndpointsEnable performs a POST /v1/webhook-endpoints/{id}/enable (the `WebhookEndpointsEnable` operationId) request.
+//
+// Enable an endpoint. This also clears `disabledReason`, `disabledAt`, and `failingSince`. An enabled endpoint stays enabled (200, no change).
+// The operation writes an audit entry with the action `events:webhook_endpoint:enable`. A 403 writes an entry with the result `denied`.
+// It publishes the event `events.webhook_endpoint.enabled`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *Client) WebhookEndpointsEnable(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookEndpointsEnableRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WebhookEndpointsRotateSecret performs a POST /v1/webhook-endpoints/{id}/rotate-secret (the `WebhookEndpointsRotateSecret` operationId) request.
+//
+// Make a new secret. The response has the new `secret`. The service shows it only once.
+// During the grace time (default 24 hours), the service signs with the new and the old secret. `previousSecretExpiresAt` gives the end.
+// The operation writes an audit entry with the action `events:webhook_endpoint:rotate_secret`. The entry has no secret.
+// A 403 writes an entry with the result `denied`.
+// It publishes the event `events.webhook_endpoint.secret_rotated`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *Client) WebhookEndpointsRotateSecret(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWebhookEndpointsRotateSecretRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -919,6 +2243,567 @@ func NewEventTypesGetRequest(server string, pType EventType) (*http.Request, err
 	return req, nil
 }
 
+// NewWebhookEndpointsListRequest constructs an http.Request for the WebhookEndpointsList method
+func NewWebhookEndpointsListRequest(server string, params *WebhookEndpointsListParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWebhookEndpointsCreateRequest calls the generic WebhookEndpointsCreate builder with application/json body
+func NewWebhookEndpointsCreateRequest(server string, body WebhookEndpointsCreateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewWebhookEndpointsCreateRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewWebhookEndpointsCreateRequestWithBody constructs an http.Request for the WebhookEndpointsCreate method, with any body, and a specified content type
+func NewWebhookEndpointsCreateRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewWebhookEndpointsDeleteRequest constructs an http.Request for the WebhookEndpointsDelete method
+func NewWebhookEndpointsDeleteRequest(server string, id ResourceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWebhookEndpointsGetRequest constructs an http.Request for the WebhookEndpointsGet method
+func NewWebhookEndpointsGetRequest(server string, id ResourceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWebhookEndpointsUpdateRequest calls the generic WebhookEndpointsUpdate builder with application/json body
+func NewWebhookEndpointsUpdateRequest(server string, id ResourceId, body WebhookEndpointsUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewWebhookEndpointsUpdateRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewWebhookEndpointsUpdateRequestWithBody constructs an http.Request for the WebhookEndpointsUpdate method, with any body, and a specified content type
+func NewWebhookEndpointsUpdateRequestWithBody(server string, id ResourceId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewWebhookDeliveriesListRequest constructs an http.Request for the WebhookDeliveriesList method
+func NewWebhookDeliveriesListRequest(server string, id ResourceId, params *WebhookDeliveriesListParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints/%s/deliveries", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWebhookDeliveriesReplayRangeRequest calls the generic WebhookDeliveriesReplayRange builder with application/json body
+func NewWebhookDeliveriesReplayRangeRequest(server string, id ResourceId, body WebhookDeliveriesReplayRangeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewWebhookDeliveriesReplayRangeRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewWebhookDeliveriesReplayRangeRequestWithBody constructs an http.Request for the WebhookDeliveriesReplayRange method, with any body, and a specified content type
+func NewWebhookDeliveriesReplayRangeRequestWithBody(server string, id ResourceId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints/%s/deliveries/replay", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewWebhookDeliveriesGetRequest constructs an http.Request for the WebhookDeliveriesGet method
+func NewWebhookDeliveriesGetRequest(server string, id ResourceId, deliveryId ResourceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "deliveryId", deliveryId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints/%s/deliveries/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWebhookDeliveriesReplayRequest constructs an http.Request for the WebhookDeliveriesReplay method
+func NewWebhookDeliveriesReplayRequest(server string, id ResourceId, deliveryId ResourceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "deliveryId", deliveryId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints/%s/deliveries/%s/replay", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWebhookEndpointsDisableRequest constructs an http.Request for the WebhookEndpointsDisable method
+func NewWebhookEndpointsDisableRequest(server string, id ResourceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints/%s/disable", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWebhookEndpointsEnableRequest constructs an http.Request for the WebhookEndpointsEnable method
+func NewWebhookEndpointsEnableRequest(server string, id ResourceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints/%s/enable", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWebhookEndpointsRotateSecretRequest constructs an http.Request for the WebhookEndpointsRotateSecret method
+func NewWebhookEndpointsRotateSecretRequest(server string, id ResourceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/webhook-endpoints/%s/rotate-secret", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, r := range c.RequestEditors {
 		if err := r(ctx, req); err != nil {
@@ -1096,6 +2981,193 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	EventTypesGetWithResponse(ctx context.Context, pType EventType, reqEditors ...RequestEditorFn) (*EventTypesGetResponse, error)
+
+	// WebhookEndpointsListWithResponse performs a GET /v1/webhook-endpoints (the `WebhookEndpointsList` operationId) request.
+	//
+	// List the endpoints in the order of `createdAt` descending, then `id` descending. Each item has the `url` but not the secret.
+	// A bad page token gives 400 `invalid_page_token`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookEndpointsListWithResponse(ctx context.Context, params *WebhookEndpointsListParams, reqEditors ...RequestEditorFn) (*WebhookEndpointsListResponse, error)
+
+	// WebhookEndpointsCreateWithBodyWithResponse performs a POST /v1/webhook-endpoints (the `WebhookEndpointsCreate` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create an endpoint. It is enabled. The response is 201 and has the `secret`. The service shows the secret only once.
+	// The secret has the form `whsec_` and the standard base64 of 32 random bytes.
+	// Error codes of `UnprocessableContent`: `invalid_webhook_url` (`/url`) for a URL that is not an absolute URL,
+	// has a scheme other than `https` (or `http` when the operator allows it), has user info or a fragment, or has more than 2048 characters.
+	// `webhook_url_refused` (`/url`) for an IP literal in a refused range, or for the name `localhost` or a name under `.localhost`.
+	// The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
+	// The service checks the address again at each connection, as "Address rules" in `docs/conventions.md` says.
+	// A host that is not a DNS name or a canonical IP literal gives 422 `invalid_webhook_url`.
+	// `unknown_event_type` (`/eventTypes/<i>`) for a type that is not in the catalog.
+	// `invalid_filter` (`/filter`) for a CEL filter that does not compile. The `FieldError.message` has the compiler message with a maximum of 512 characters.
+	// `limit_exceeded` for more endpoints than the maximum. `validation_failed` for other errors.
+	// The operation writes an audit entry with the action `events:webhook_endpoint:create`.
+	// A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+	// The entries have no secret and no URL.
+	// The service publishes the event `events.webhook_endpoint.created`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookEndpointsCreateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WebhookEndpointsCreateResponse, error)
+
+	// WebhookEndpointsCreateWithResponse performs a POST /v1/webhook-endpoints (the `WebhookEndpointsCreate` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Create an endpoint. It is enabled. The response is 201 and has the `secret`. The service shows the secret only once.
+	// The secret has the form `whsec_` and the standard base64 of 32 random bytes.
+	// Error codes of `UnprocessableContent`: `invalid_webhook_url` (`/url`) for a URL that is not an absolute URL,
+	// has a scheme other than `https` (or `http` when the operator allows it), has user info or a fragment, or has more than 2048 characters.
+	// `webhook_url_refused` (`/url`) for an IP literal in a refused range, or for the name `localhost` or a name under `.localhost`.
+	// The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
+	// The service checks the address again at each connection, as "Address rules" in `docs/conventions.md` says.
+	// A host that is not a DNS name or a canonical IP literal gives 422 `invalid_webhook_url`.
+	// `unknown_event_type` (`/eventTypes/<i>`) for a type that is not in the catalog.
+	// `invalid_filter` (`/filter`) for a CEL filter that does not compile. The `FieldError.message` has the compiler message with a maximum of 512 characters.
+	// `limit_exceeded` for more endpoints than the maximum. `validation_failed` for other errors.
+	// The operation writes an audit entry with the action `events:webhook_endpoint:create`.
+	// A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+	// The entries have no secret and no URL.
+	// The service publishes the event `events.webhook_endpoint.created`.
+	WebhookEndpointsCreateWithResponse(ctx context.Context, body WebhookEndpointsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*WebhookEndpointsCreateResponse, error)
+
+	// WebhookEndpointsDeleteWithResponse performs a DELETE /v1/webhook-endpoints/{id} (the `WebhookEndpointsDelete` operationId) request.
+	//
+	// Delete an endpoint and its deliveries.
+	// The operation writes an audit entry with the action `events:webhook_endpoint:delete`. A 403 writes an entry with the result `denied`.
+	// It publishes the event `events.webhook_endpoint.deleted`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookEndpointsDeleteWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*WebhookEndpointsDeleteResponse, error)
+
+	// WebhookEndpointsGetWithResponse performs a GET /v1/webhook-endpoints/{id} (the `WebhookEndpointsGet` operationId) request.
+	//
+	// Get one endpoint. It does not have the secret. It has the `url`, which can hold a token of the receiver.
+	// An `{id}` value that does not exist gives 404 `webhook_endpoint_not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookEndpointsGetWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*WebhookEndpointsGetResponse, error)
+
+	// WebhookEndpointsUpdateWithBodyWithResponse performs a PATCH /v1/webhook-endpoints/{id} (the `WebhookEndpointsUpdate` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Change an endpoint. A field that is not in the body does not change. `null` for `description` or `filter` deletes the value.
+	// The error codes of `UnprocessableContent` are the codes of `create`.
+	// An update with no real change gives 200, writes no audit entry, and writes no event.
+	// A change writes an audit entry with the action `events:webhook_endpoint:update` and the names of the changed fields.
+	// It publishes the event `events.webhook_endpoint.updated`. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+	// The entries have no secret and no URL.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookEndpointsUpdateWithBodyWithResponse(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WebhookEndpointsUpdateResponse, error)
+
+	// WebhookEndpointsUpdateWithResponse performs a PATCH /v1/webhook-endpoints/{id} (the `WebhookEndpointsUpdate` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Change an endpoint. A field that is not in the body does not change. `null` for `description` or `filter` deletes the value.
+	// The error codes of `UnprocessableContent` are the codes of `create`.
+	// An update with no real change gives 200, writes no audit entry, and writes no event.
+	// A change writes an audit entry with the action `events:webhook_endpoint:update` and the names of the changed fields.
+	// It publishes the event `events.webhook_endpoint.updated`. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+	// The entries have no secret and no URL.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookEndpointsUpdateWithResponse(ctx context.Context, id ResourceId, body WebhookEndpointsUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*WebhookEndpointsUpdateResponse, error)
+
+	// WebhookDeliveriesListWithResponse performs a GET /v1/webhook-endpoints/{id}/deliveries (the `WebhookDeliveriesList` operationId) request.
+	//
+	// List the deliveries of an endpoint in the order of `createdAt` descending, then `id` descending.
+	// The filters are `status`, `from`, and `to`. `from` and `to` filter `createdAt`. They have the rules of "Time range filters" in `docs/conventions.md`.
+	// A `from` that is not before `to` gives 400 `invalid_parameter`.
+	// No delivery has a response body of the receiver. The list does not show a delivery after the retention period.
+	// An invalid filter gives 400 `invalid_parameter`. A bad page token gives 400 `invalid_page_token`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookDeliveriesListWithResponse(ctx context.Context, id ResourceId, params *WebhookDeliveriesListParams, reqEditors ...RequestEditorFn) (*WebhookDeliveriesListResponse, error)
+
+	// WebhookDeliveriesReplayRangeWithBodyWithResponse performs a POST /v1/webhook-endpoints/{id}/deliveries/replay (the `WebhookDeliveriesReplayRange` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replay the deliveries of a time range. `from` and `to` filter `createdAt`. `from` is inclusive and `to` is exclusive.
+	// `statuses` has the default `["dead"]`. The values are `dead` and `succeeded`.
+	// A `from` that is not before `to` gives 422 `validation_failed` with the pointer `/from`.
+	// A disabled endpoint gives 409 `webhook_endpoint_disabled` and changes nothing.
+	// The response is 202 with `count`. More than 10000 matched deliveries give 422 `replay_range_too_large` and change nothing.
+	// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+	// A 422 writes an entry with the result `invalid`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookDeliveriesReplayRangeWithBodyWithResponse(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WebhookDeliveriesReplayRangeResponse, error)
+
+	// WebhookDeliveriesReplayRangeWithResponse performs a POST /v1/webhook-endpoints/{id}/deliveries/replay (the `WebhookDeliveriesReplayRange` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replay the deliveries of a time range. `from` and `to` filter `createdAt`. `from` is inclusive and `to` is exclusive.
+	// `statuses` has the default `["dead"]`. The values are `dead` and `succeeded`.
+	// A `from` that is not before `to` gives 422 `validation_failed` with the pointer `/from`.
+	// A disabled endpoint gives 409 `webhook_endpoint_disabled` and changes nothing.
+	// The response is 202 with `count`. More than 10000 matched deliveries give 422 `replay_range_too_large` and change nothing.
+	// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+	// A 422 writes an entry with the result `invalid`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	WebhookDeliveriesReplayRangeWithResponse(ctx context.Context, id ResourceId, body WebhookDeliveriesReplayRangeJSONRequestBody, reqEditors ...RequestEditorFn) (*WebhookDeliveriesReplayRangeResponse, error)
+
+	// WebhookDeliveriesGetWithResponse performs a GET /v1/webhook-endpoints/{id}/deliveries/{deliveryId} (the `WebhookDeliveriesGet` operationId) request.
+	//
+	// Get one delivery with its attempts and the event. A maximum of 100 attempts. No field has the response body of the receiver.
+	// The event has its `data`. The permission `events:webhook_delivery:read` gives access to the `data` of the events of the endpoint.
+	// A delivery of another endpoint, of a deleted endpoint, or after the retention period gives 404 `webhook_delivery_not_found`.
+	// An endpoint that does not exist gives 404 `webhook_endpoint_not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookDeliveriesGetWithResponse(ctx context.Context, id ResourceId, deliveryId ResourceId, reqEditors ...RequestEditorFn) (*WebhookDeliveriesGetResponse, error)
+
+	// WebhookDeliveriesReplayWithResponse performs a POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay (the `WebhookDeliveriesReplay` operationId) request.
+	//
+	// Replay one delivery. The response is 202 with the delivery. The service sets the delivery to `pending` and starts a new age window.
+	// A `pending` or `sending` delivery gives 409 `webhook_delivery_in_progress`. A disabled endpoint gives 409 `webhook_endpoint_disabled`.
+	// The `webhook-id` of the replay is the same as for the first attempt. The receiver must delete duplicates by `webhook-id`.
+	// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+	// Error codes of `NotFound`: `webhook_endpoint_not_found` and `webhook_delivery_not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookDeliveriesReplayWithResponse(ctx context.Context, id ResourceId, deliveryId ResourceId, reqEditors ...RequestEditorFn) (*WebhookDeliveriesReplayResponse, error)
+
+	// WebhookEndpointsDisableWithResponse performs a POST /v1/webhook-endpoints/{id}/disable (the `WebhookEndpointsDisable` operationId) request.
+	//
+	// Disable an endpoint. `disabledReason` is `admin`. The service stops new deliveries to it. A disabled endpoint stays disabled (200, no change).
+	// The operation writes an audit entry with the action `events:webhook_endpoint:disable`. A 403 writes an entry with the result `denied`.
+	// It publishes the event `events.webhook_endpoint.disabled` with the reason `admin`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookEndpointsDisableWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*WebhookEndpointsDisableResponse, error)
+
+	// WebhookEndpointsEnableWithResponse performs a POST /v1/webhook-endpoints/{id}/enable (the `WebhookEndpointsEnable` operationId) request.
+	//
+	// Enable an endpoint. This also clears `disabledReason`, `disabledAt`, and `failingSince`. An enabled endpoint stays enabled (200, no change).
+	// The operation writes an audit entry with the action `events:webhook_endpoint:enable`. A 403 writes an entry with the result `denied`.
+	// It publishes the event `events.webhook_endpoint.enabled`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookEndpointsEnableWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*WebhookEndpointsEnableResponse, error)
+
+	// WebhookEndpointsRotateSecretWithResponse performs a POST /v1/webhook-endpoints/{id}/rotate-secret (the `WebhookEndpointsRotateSecret` operationId) request.
+	//
+	// Make a new secret. The response has the new `secret`. The service shows it only once.
+	// During the grace time (default 24 hours), the service signs with the new and the old secret. `previousSecretExpiresAt` gives the end.
+	// The operation writes an audit entry with the action `events:webhook_endpoint:rotate_secret`. The entry has no secret.
+	// A 403 writes an entry with the result `denied`.
+	// It publishes the event `events.webhook_endpoint.secret_rotated`.
+	// Error code of `NotFound`: `webhook_endpoint_not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WebhookEndpointsRotateSecretWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*WebhookEndpointsRotateSecretResponse, error)
 }
 
 // EventTypeRegistrationsListResponse503Headers the declared response headers of an HTTP 503 response for EventTypeRegistrationsList
@@ -1541,6 +3613,1916 @@ func (r EventTypesGetResponse) ContentType() string {
 	return ""
 }
 
+// WebhookEndpointsListResponse200Headers the declared response headers of an HTTP 200 response for WebhookEndpointsList
+type WebhookEndpointsListResponse200Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsListResponse400Headers the declared response headers of an HTTP 400 response for WebhookEndpointsList
+type WebhookEndpointsListResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsListResponse401Headers the declared response headers of an HTTP 401 response for WebhookEndpointsList
+type WebhookEndpointsListResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsListResponse403Headers the declared response headers of an HTTP 403 response for WebhookEndpointsList
+type WebhookEndpointsListResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsListResponse429Headers the declared response headers of an HTTP 429 response for WebhookEndpointsList
+type WebhookEndpointsListResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookEndpointsListResponse500Headers the declared response headers of an HTTP 500 response for WebhookEndpointsList
+type WebhookEndpointsListResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsListResponse503Headers the declared response headers of an HTTP 503 response for WebhookEndpointsList
+type WebhookEndpointsListResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WebhookEndpointPage
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *WebhookEndpointsListResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookEndpointsListResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookEndpointsListResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookEndpointsListResponse403Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookEndpointsListResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookEndpointsListResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookEndpointsListResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r WebhookEndpointsListResponse) GetJSON200() *WebhookEndpointPage {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookEndpointsListResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookEndpointsListResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookEndpointsListResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookEndpointsListResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookEndpointsListResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookEndpointsListResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookEndpointsListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookEndpointsListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookEndpointsListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookEndpointsListResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookEndpointsCreateResponse201Headers the declared response headers of an HTTP 201 response for WebhookEndpointsCreate
+type WebhookEndpointsCreateResponse201Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsCreateResponse400Headers the declared response headers of an HTTP 400 response for WebhookEndpointsCreate
+type WebhookEndpointsCreateResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsCreateResponse401Headers the declared response headers of an HTTP 401 response for WebhookEndpointsCreate
+type WebhookEndpointsCreateResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsCreateResponse403Headers the declared response headers of an HTTP 403 response for WebhookEndpointsCreate
+type WebhookEndpointsCreateResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsCreateResponse422Headers the declared response headers of an HTTP 422 response for WebhookEndpointsCreate
+type WebhookEndpointsCreateResponse422Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsCreateResponse429Headers the declared response headers of an HTTP 429 response for WebhookEndpointsCreate
+type WebhookEndpointsCreateResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookEndpointsCreateResponse500Headers the declared response headers of an HTTP 500 response for WebhookEndpointsCreate
+type WebhookEndpointsCreateResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsCreateResponse503Headers the declared response headers of an HTTP 503 response for WebhookEndpointsCreate
+type WebhookEndpointsCreateResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsCreateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *WebhookEndpointWithSecret
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *WebhookUnprocessableContent
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *WebhookEndpointsCreateResponse201Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookEndpointsCreateResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookEndpointsCreateResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookEndpointsCreateResponse403Headers
+	// Headers422 the parsed response headers for an HTTP 422 response
+	Headers422 *WebhookEndpointsCreateResponse422Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookEndpointsCreateResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookEndpointsCreateResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookEndpointsCreateResponse503Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r WebhookEndpointsCreateResponse) GetJSON201() *WebhookEndpointWithSecret {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookEndpointsCreateResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookEndpointsCreateResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookEndpointsCreateResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r WebhookEndpointsCreateResponse) GetApplicationproblemJSON422() *WebhookUnprocessableContent {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookEndpointsCreateResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookEndpointsCreateResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookEndpointsCreateResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookEndpointsCreateResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookEndpointsCreateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookEndpointsCreateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookEndpointsCreateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookEndpointsDeleteResponse204Headers the declared response headers of an HTTP 204 response for WebhookEndpointsDelete
+type WebhookEndpointsDeleteResponse204Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDeleteResponse400Headers the declared response headers of an HTTP 400 response for WebhookEndpointsDelete
+type WebhookEndpointsDeleteResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDeleteResponse401Headers the declared response headers of an HTTP 401 response for WebhookEndpointsDelete
+type WebhookEndpointsDeleteResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDeleteResponse403Headers the declared response headers of an HTTP 403 response for WebhookEndpointsDelete
+type WebhookEndpointsDeleteResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDeleteResponse404Headers the declared response headers of an HTTP 404 response for WebhookEndpointsDelete
+type WebhookEndpointsDeleteResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDeleteResponse429Headers the declared response headers of an HTTP 429 response for WebhookEndpointsDelete
+type WebhookEndpointsDeleteResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookEndpointsDeleteResponse500Headers the declared response headers of an HTTP 500 response for WebhookEndpointsDelete
+type WebhookEndpointsDeleteResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDeleteResponse503Headers the declared response headers of an HTTP 503 response for WebhookEndpointsDelete
+type WebhookEndpointsDeleteResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsDeleteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *WebhookNotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *WebhookEndpointsDeleteResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookEndpointsDeleteResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookEndpointsDeleteResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookEndpointsDeleteResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *WebhookEndpointsDeleteResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookEndpointsDeleteResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookEndpointsDeleteResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookEndpointsDeleteResponse503Headers
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookEndpointsDeleteResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookEndpointsDeleteResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookEndpointsDeleteResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r WebhookEndpointsDeleteResponse) GetApplicationproblemJSON404() *WebhookNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookEndpointsDeleteResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookEndpointsDeleteResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookEndpointsDeleteResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookEndpointsDeleteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookEndpointsDeleteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookEndpointsDeleteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookEndpointsDeleteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookEndpointsGetResponse200Headers the declared response headers of an HTTP 200 response for WebhookEndpointsGet
+type WebhookEndpointsGetResponse200Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsGetResponse400Headers the declared response headers of an HTTP 400 response for WebhookEndpointsGet
+type WebhookEndpointsGetResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsGetResponse401Headers the declared response headers of an HTTP 401 response for WebhookEndpointsGet
+type WebhookEndpointsGetResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsGetResponse403Headers the declared response headers of an HTTP 403 response for WebhookEndpointsGet
+type WebhookEndpointsGetResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsGetResponse404Headers the declared response headers of an HTTP 404 response for WebhookEndpointsGet
+type WebhookEndpointsGetResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsGetResponse429Headers the declared response headers of an HTTP 429 response for WebhookEndpointsGet
+type WebhookEndpointsGetResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookEndpointsGetResponse500Headers the declared response headers of an HTTP 500 response for WebhookEndpointsGet
+type WebhookEndpointsGetResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsGetResponse503Headers the declared response headers of an HTTP 503 response for WebhookEndpointsGet
+type WebhookEndpointsGetResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WebhookEndpoint
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *WebhookNotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *WebhookEndpointsGetResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookEndpointsGetResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookEndpointsGetResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookEndpointsGetResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *WebhookEndpointsGetResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookEndpointsGetResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookEndpointsGetResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookEndpointsGetResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r WebhookEndpointsGetResponse) GetJSON200() *WebhookEndpoint {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookEndpointsGetResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookEndpointsGetResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookEndpointsGetResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r WebhookEndpointsGetResponse) GetApplicationproblemJSON404() *WebhookNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookEndpointsGetResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookEndpointsGetResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookEndpointsGetResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookEndpointsGetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookEndpointsGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookEndpointsGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookEndpointsGetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookEndpointsUpdateResponse200Headers the declared response headers of an HTTP 200 response for WebhookEndpointsUpdate
+type WebhookEndpointsUpdateResponse200Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsUpdateResponse400Headers the declared response headers of an HTTP 400 response for WebhookEndpointsUpdate
+type WebhookEndpointsUpdateResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsUpdateResponse401Headers the declared response headers of an HTTP 401 response for WebhookEndpointsUpdate
+type WebhookEndpointsUpdateResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsUpdateResponse403Headers the declared response headers of an HTTP 403 response for WebhookEndpointsUpdate
+type WebhookEndpointsUpdateResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsUpdateResponse404Headers the declared response headers of an HTTP 404 response for WebhookEndpointsUpdate
+type WebhookEndpointsUpdateResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsUpdateResponse422Headers the declared response headers of an HTTP 422 response for WebhookEndpointsUpdate
+type WebhookEndpointsUpdateResponse422Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsUpdateResponse429Headers the declared response headers of an HTTP 429 response for WebhookEndpointsUpdate
+type WebhookEndpointsUpdateResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookEndpointsUpdateResponse500Headers the declared response headers of an HTTP 500 response for WebhookEndpointsUpdate
+type WebhookEndpointsUpdateResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsUpdateResponse503Headers the declared response headers of an HTTP 503 response for WebhookEndpointsUpdate
+type WebhookEndpointsUpdateResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WebhookEndpoint
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *WebhookNotFound
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *WebhookUnprocessableContent
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *WebhookEndpointsUpdateResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookEndpointsUpdateResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookEndpointsUpdateResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookEndpointsUpdateResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *WebhookEndpointsUpdateResponse404Headers
+	// Headers422 the parsed response headers for an HTTP 422 response
+	Headers422 *WebhookEndpointsUpdateResponse422Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookEndpointsUpdateResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookEndpointsUpdateResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookEndpointsUpdateResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r WebhookEndpointsUpdateResponse) GetJSON200() *WebhookEndpoint {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookEndpointsUpdateResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookEndpointsUpdateResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookEndpointsUpdateResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r WebhookEndpointsUpdateResponse) GetApplicationproblemJSON404() *WebhookNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r WebhookEndpointsUpdateResponse) GetApplicationproblemJSON422() *WebhookUnprocessableContent {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookEndpointsUpdateResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookEndpointsUpdateResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookEndpointsUpdateResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookEndpointsUpdateResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookEndpointsUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookEndpointsUpdateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookEndpointsUpdateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookDeliveriesListResponse200Headers the declared response headers of an HTTP 200 response for WebhookDeliveriesList
+type WebhookDeliveriesListResponse200Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesListResponse400Headers the declared response headers of an HTTP 400 response for WebhookDeliveriesList
+type WebhookDeliveriesListResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesListResponse401Headers the declared response headers of an HTTP 401 response for WebhookDeliveriesList
+type WebhookDeliveriesListResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesListResponse403Headers the declared response headers of an HTTP 403 response for WebhookDeliveriesList
+type WebhookDeliveriesListResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesListResponse404Headers the declared response headers of an HTTP 404 response for WebhookDeliveriesList
+type WebhookDeliveriesListResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesListResponse429Headers the declared response headers of an HTTP 429 response for WebhookDeliveriesList
+type WebhookDeliveriesListResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookDeliveriesListResponse500Headers the declared response headers of an HTTP 500 response for WebhookDeliveriesList
+type WebhookDeliveriesListResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesListResponse503Headers the declared response headers of an HTTP 503 response for WebhookDeliveriesList
+type WebhookDeliveriesListResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookDeliveriesListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WebhookDeliveryPage
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *WebhookNotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *WebhookDeliveriesListResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookDeliveriesListResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookDeliveriesListResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookDeliveriesListResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *WebhookDeliveriesListResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookDeliveriesListResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookDeliveriesListResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookDeliveriesListResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r WebhookDeliveriesListResponse) GetJSON200() *WebhookDeliveryPage {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookDeliveriesListResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookDeliveriesListResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookDeliveriesListResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r WebhookDeliveriesListResponse) GetApplicationproblemJSON404() *WebhookNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookDeliveriesListResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookDeliveriesListResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookDeliveriesListResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookDeliveriesListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookDeliveriesListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookDeliveriesListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookDeliveriesListResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookDeliveriesReplayRangeResponse202Headers the declared response headers of an HTTP 202 response for WebhookDeliveriesReplayRange
+type WebhookDeliveriesReplayRangeResponse202Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayRangeResponse400Headers the declared response headers of an HTTP 400 response for WebhookDeliveriesReplayRange
+type WebhookDeliveriesReplayRangeResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayRangeResponse401Headers the declared response headers of an HTTP 401 response for WebhookDeliveriesReplayRange
+type WebhookDeliveriesReplayRangeResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayRangeResponse403Headers the declared response headers of an HTTP 403 response for WebhookDeliveriesReplayRange
+type WebhookDeliveriesReplayRangeResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayRangeResponse404Headers the declared response headers of an HTTP 404 response for WebhookDeliveriesReplayRange
+type WebhookDeliveriesReplayRangeResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayRangeResponse409Headers the declared response headers of an HTTP 409 response for WebhookDeliveriesReplayRange
+type WebhookDeliveriesReplayRangeResponse409Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayRangeResponse422Headers the declared response headers of an HTTP 422 response for WebhookDeliveriesReplayRange
+type WebhookDeliveriesReplayRangeResponse422Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayRangeResponse429Headers the declared response headers of an HTTP 429 response for WebhookDeliveriesReplayRange
+type WebhookDeliveriesReplayRangeResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookDeliveriesReplayRangeResponse500Headers the declared response headers of an HTTP 500 response for WebhookDeliveriesReplayRange
+type WebhookDeliveriesReplayRangeResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayRangeResponse503Headers the declared response headers of an HTTP 503 response for WebhookDeliveriesReplayRange
+type WebhookDeliveriesReplayRangeResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookDeliveriesReplayRangeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *WebhookReplayResult
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *WebhookNotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *WebhookConflict
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *WebhookUnprocessableContent
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers202 the parsed response headers for an HTTP 202 response
+	Headers202 *WebhookDeliveriesReplayRangeResponse202Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookDeliveriesReplayRangeResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookDeliveriesReplayRangeResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookDeliveriesReplayRangeResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *WebhookDeliveriesReplayRangeResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *WebhookDeliveriesReplayRangeResponse409Headers
+	// Headers422 the parsed response headers for an HTTP 422 response
+	Headers422 *WebhookDeliveriesReplayRangeResponse422Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookDeliveriesReplayRangeResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookDeliveriesReplayRangeResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookDeliveriesReplayRangeResponse503Headers
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r WebhookDeliveriesReplayRangeResponse) GetJSON202() *WebhookReplayResult {
+	return r.JSON202
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookDeliveriesReplayRangeResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookDeliveriesReplayRangeResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookDeliveriesReplayRangeResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r WebhookDeliveriesReplayRangeResponse) GetApplicationproblemJSON404() *WebhookNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r WebhookDeliveriesReplayRangeResponse) GetApplicationproblemJSON409() *WebhookConflict {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r WebhookDeliveriesReplayRangeResponse) GetApplicationproblemJSON422() *WebhookUnprocessableContent {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookDeliveriesReplayRangeResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookDeliveriesReplayRangeResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookDeliveriesReplayRangeResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookDeliveriesReplayRangeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookDeliveriesReplayRangeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookDeliveriesReplayRangeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookDeliveriesReplayRangeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookDeliveriesGetResponse200Headers the declared response headers of an HTTP 200 response for WebhookDeliveriesGet
+type WebhookDeliveriesGetResponse200Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesGetResponse400Headers the declared response headers of an HTTP 400 response for WebhookDeliveriesGet
+type WebhookDeliveriesGetResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesGetResponse401Headers the declared response headers of an HTTP 401 response for WebhookDeliveriesGet
+type WebhookDeliveriesGetResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesGetResponse403Headers the declared response headers of an HTTP 403 response for WebhookDeliveriesGet
+type WebhookDeliveriesGetResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesGetResponse404Headers the declared response headers of an HTTP 404 response for WebhookDeliveriesGet
+type WebhookDeliveriesGetResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesGetResponse429Headers the declared response headers of an HTTP 429 response for WebhookDeliveriesGet
+type WebhookDeliveriesGetResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookDeliveriesGetResponse500Headers the declared response headers of an HTTP 500 response for WebhookDeliveriesGet
+type WebhookDeliveriesGetResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesGetResponse503Headers the declared response headers of an HTTP 503 response for WebhookDeliveriesGet
+type WebhookDeliveriesGetResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookDeliveriesGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WebhookDeliveryDetail
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *WebhookNotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *WebhookDeliveriesGetResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookDeliveriesGetResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookDeliveriesGetResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookDeliveriesGetResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *WebhookDeliveriesGetResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookDeliveriesGetResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookDeliveriesGetResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookDeliveriesGetResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r WebhookDeliveriesGetResponse) GetJSON200() *WebhookDeliveryDetail {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookDeliveriesGetResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookDeliveriesGetResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookDeliveriesGetResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r WebhookDeliveriesGetResponse) GetApplicationproblemJSON404() *WebhookNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookDeliveriesGetResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookDeliveriesGetResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookDeliveriesGetResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookDeliveriesGetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookDeliveriesGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookDeliveriesGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookDeliveriesGetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookDeliveriesReplayResponse202Headers the declared response headers of an HTTP 202 response for WebhookDeliveriesReplay
+type WebhookDeliveriesReplayResponse202Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayResponse400Headers the declared response headers of an HTTP 400 response for WebhookDeliveriesReplay
+type WebhookDeliveriesReplayResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayResponse401Headers the declared response headers of an HTTP 401 response for WebhookDeliveriesReplay
+type WebhookDeliveriesReplayResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayResponse403Headers the declared response headers of an HTTP 403 response for WebhookDeliveriesReplay
+type WebhookDeliveriesReplayResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayResponse404Headers the declared response headers of an HTTP 404 response for WebhookDeliveriesReplay
+type WebhookDeliveriesReplayResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayResponse409Headers the declared response headers of an HTTP 409 response for WebhookDeliveriesReplay
+type WebhookDeliveriesReplayResponse409Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayResponse429Headers the declared response headers of an HTTP 429 response for WebhookDeliveriesReplay
+type WebhookDeliveriesReplayResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookDeliveriesReplayResponse500Headers the declared response headers of an HTTP 500 response for WebhookDeliveriesReplay
+type WebhookDeliveriesReplayResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookDeliveriesReplayResponse503Headers the declared response headers of an HTTP 503 response for WebhookDeliveriesReplay
+type WebhookDeliveriesReplayResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookDeliveriesReplayResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *WebhookDelivery
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *WebhookNotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *WebhookConflict
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers202 the parsed response headers for an HTTP 202 response
+	Headers202 *WebhookDeliveriesReplayResponse202Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookDeliveriesReplayResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookDeliveriesReplayResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookDeliveriesReplayResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *WebhookDeliveriesReplayResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *WebhookDeliveriesReplayResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookDeliveriesReplayResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookDeliveriesReplayResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookDeliveriesReplayResponse503Headers
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r WebhookDeliveriesReplayResponse) GetJSON202() *WebhookDelivery {
+	return r.JSON202
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookDeliveriesReplayResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookDeliveriesReplayResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookDeliveriesReplayResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r WebhookDeliveriesReplayResponse) GetApplicationproblemJSON404() *WebhookNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r WebhookDeliveriesReplayResponse) GetApplicationproblemJSON409() *WebhookConflict {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookDeliveriesReplayResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookDeliveriesReplayResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookDeliveriesReplayResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookDeliveriesReplayResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookDeliveriesReplayResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookDeliveriesReplayResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookDeliveriesReplayResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookEndpointsDisableResponse200Headers the declared response headers of an HTTP 200 response for WebhookEndpointsDisable
+type WebhookEndpointsDisableResponse200Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDisableResponse400Headers the declared response headers of an HTTP 400 response for WebhookEndpointsDisable
+type WebhookEndpointsDisableResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDisableResponse401Headers the declared response headers of an HTTP 401 response for WebhookEndpointsDisable
+type WebhookEndpointsDisableResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDisableResponse403Headers the declared response headers of an HTTP 403 response for WebhookEndpointsDisable
+type WebhookEndpointsDisableResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDisableResponse404Headers the declared response headers of an HTTP 404 response for WebhookEndpointsDisable
+type WebhookEndpointsDisableResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDisableResponse429Headers the declared response headers of an HTTP 429 response for WebhookEndpointsDisable
+type WebhookEndpointsDisableResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookEndpointsDisableResponse500Headers the declared response headers of an HTTP 500 response for WebhookEndpointsDisable
+type WebhookEndpointsDisableResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsDisableResponse503Headers the declared response headers of an HTTP 503 response for WebhookEndpointsDisable
+type WebhookEndpointsDisableResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsDisableResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WebhookEndpoint
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *WebhookNotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *WebhookEndpointsDisableResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookEndpointsDisableResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookEndpointsDisableResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookEndpointsDisableResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *WebhookEndpointsDisableResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookEndpointsDisableResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookEndpointsDisableResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookEndpointsDisableResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r WebhookEndpointsDisableResponse) GetJSON200() *WebhookEndpoint {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookEndpointsDisableResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookEndpointsDisableResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookEndpointsDisableResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r WebhookEndpointsDisableResponse) GetApplicationproblemJSON404() *WebhookNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookEndpointsDisableResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookEndpointsDisableResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookEndpointsDisableResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookEndpointsDisableResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookEndpointsDisableResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookEndpointsDisableResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookEndpointsDisableResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookEndpointsEnableResponse200Headers the declared response headers of an HTTP 200 response for WebhookEndpointsEnable
+type WebhookEndpointsEnableResponse200Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsEnableResponse400Headers the declared response headers of an HTTP 400 response for WebhookEndpointsEnable
+type WebhookEndpointsEnableResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsEnableResponse401Headers the declared response headers of an HTTP 401 response for WebhookEndpointsEnable
+type WebhookEndpointsEnableResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsEnableResponse403Headers the declared response headers of an HTTP 403 response for WebhookEndpointsEnable
+type WebhookEndpointsEnableResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsEnableResponse404Headers the declared response headers of an HTTP 404 response for WebhookEndpointsEnable
+type WebhookEndpointsEnableResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsEnableResponse429Headers the declared response headers of an HTTP 429 response for WebhookEndpointsEnable
+type WebhookEndpointsEnableResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookEndpointsEnableResponse500Headers the declared response headers of an HTTP 500 response for WebhookEndpointsEnable
+type WebhookEndpointsEnableResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsEnableResponse503Headers the declared response headers of an HTTP 503 response for WebhookEndpointsEnable
+type WebhookEndpointsEnableResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsEnableResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WebhookEndpoint
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *WebhookNotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *WebhookEndpointsEnableResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookEndpointsEnableResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookEndpointsEnableResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookEndpointsEnableResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *WebhookEndpointsEnableResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookEndpointsEnableResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookEndpointsEnableResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookEndpointsEnableResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r WebhookEndpointsEnableResponse) GetJSON200() *WebhookEndpoint {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookEndpointsEnableResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookEndpointsEnableResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookEndpointsEnableResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r WebhookEndpointsEnableResponse) GetApplicationproblemJSON404() *WebhookNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookEndpointsEnableResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookEndpointsEnableResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookEndpointsEnableResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookEndpointsEnableResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookEndpointsEnableResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookEndpointsEnableResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookEndpointsEnableResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// WebhookEndpointsRotateSecretResponse200Headers the declared response headers of an HTTP 200 response for WebhookEndpointsRotateSecret
+type WebhookEndpointsRotateSecretResponse200Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsRotateSecretResponse400Headers the declared response headers of an HTTP 400 response for WebhookEndpointsRotateSecret
+type WebhookEndpointsRotateSecretResponse400Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsRotateSecretResponse401Headers the declared response headers of an HTTP 401 response for WebhookEndpointsRotateSecret
+type WebhookEndpointsRotateSecretResponse401Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsRotateSecretResponse403Headers the declared response headers of an HTTP 403 response for WebhookEndpointsRotateSecret
+type WebhookEndpointsRotateSecretResponse403Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsRotateSecretResponse404Headers the declared response headers of an HTTP 404 response for WebhookEndpointsRotateSecret
+type WebhookEndpointsRotateSecretResponse404Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsRotateSecretResponse429Headers the declared response headers of an HTTP 429 response for WebhookEndpointsRotateSecret
+type WebhookEndpointsRotateSecretResponse429Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+// WebhookEndpointsRotateSecretResponse500Headers the declared response headers of an HTTP 500 response for WebhookEndpointsRotateSecret
+type WebhookEndpointsRotateSecretResponse500Headers struct {
+	CacheControl string
+	Pragma       string
+}
+
+// WebhookEndpointsRotateSecretResponse503Headers the declared response headers of an HTTP 503 response for WebhookEndpointsRotateSecret
+type WebhookEndpointsRotateSecretResponse503Headers struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsRotateSecretResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WebhookEndpointWithSecret
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *WebhookBadRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *WebhookUnauthorized
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *WebhookForbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *WebhookNotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *WebhookTooManyRequests
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *WebhookInternalServerError
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *WebhookServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *WebhookEndpointsRotateSecretResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *WebhookEndpointsRotateSecretResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *WebhookEndpointsRotateSecretResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *WebhookEndpointsRotateSecretResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *WebhookEndpointsRotateSecretResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *WebhookEndpointsRotateSecretResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *WebhookEndpointsRotateSecretResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *WebhookEndpointsRotateSecretResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r WebhookEndpointsRotateSecretResponse) GetJSON200() *WebhookEndpointWithSecret {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r WebhookEndpointsRotateSecretResponse) GetApplicationproblemJSON400() *WebhookBadRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r WebhookEndpointsRotateSecretResponse) GetApplicationproblemJSON401() *WebhookUnauthorized {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r WebhookEndpointsRotateSecretResponse) GetApplicationproblemJSON403() *WebhookForbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r WebhookEndpointsRotateSecretResponse) GetApplicationproblemJSON404() *WebhookNotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r WebhookEndpointsRotateSecretResponse) GetApplicationproblemJSON429() *WebhookTooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r WebhookEndpointsRotateSecretResponse) GetApplicationproblemJSON500() *WebhookInternalServerError {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r WebhookEndpointsRotateSecretResponse) GetApplicationproblemJSON503() *WebhookServiceUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r WebhookEndpointsRotateSecretResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WebhookEndpointsRotateSecretResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WebhookEndpointsRotateSecretResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WebhookEndpointsRotateSecretResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // EventTypeRegistrationsListWithResponse performs a GET /v1/event-type-registrations (the `EventTypeRegistrationsList` operationId) request.
 //
 // List the registrations in the order of `app`.
@@ -1709,6 +5691,283 @@ func (c *ClientWithResponses) EventTypesGetWithResponse(ctx context.Context, pTy
 		return nil, err
 	}
 	return ParseEventTypesGetResponse(rsp)
+}
+
+// WebhookEndpointsListWithResponse performs a GET /v1/webhook-endpoints (the `WebhookEndpointsList` operationId) request.
+//
+// List the endpoints in the order of `createdAt` descending, then `id` descending. Each item has the `url` but not the secret.
+// A bad page token gives 400 `invalid_page_token`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookEndpointsListWithResponse(ctx context.Context, params *WebhookEndpointsListParams, reqEditors ...RequestEditorFn) (*WebhookEndpointsListResponse, error) {
+	rsp, err := c.WebhookEndpointsList(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookEndpointsListResponse(rsp)
+}
+
+// WebhookEndpointsCreateWithBodyWithResponse performs a POST /v1/webhook-endpoints (the `WebhookEndpointsCreate` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create an endpoint. It is enabled. The response is 201 and has the `secret`. The service shows the secret only once.
+// The secret has the form `whsec_` and the standard base64 of 32 random bytes.
+// Error codes of `UnprocessableContent`: `invalid_webhook_url` (`/url`) for a URL that is not an absolute URL,
+// has a scheme other than `https` (or `http` when the operator allows it), has user info or a fragment, or has more than 2048 characters.
+// `webhook_url_refused` (`/url`) for an IP literal in a refused range, or for the name `localhost` or a name under `.localhost`.
+// The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
+// The service checks the address again at each connection, as "Address rules" in `docs/conventions.md` says.
+// A host that is not a DNS name or a canonical IP literal gives 422 `invalid_webhook_url`.
+// `unknown_event_type` (`/eventTypes/<i>`) for a type that is not in the catalog.
+// `invalid_filter` (`/filter`) for a CEL filter that does not compile. The `FieldError.message` has the compiler message with a maximum of 512 characters.
+// `limit_exceeded` for more endpoints than the maximum. `validation_failed` for other errors.
+// The operation writes an audit entry with the action `events:webhook_endpoint:create`.
+// A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+// The entries have no secret and no URL.
+// The service publishes the event `events.webhook_endpoint.created`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookEndpointsCreateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WebhookEndpointsCreateResponse, error) {
+	rsp, err := c.WebhookEndpointsCreateWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookEndpointsCreateResponse(rsp)
+}
+
+// WebhookEndpointsCreateWithResponse performs a POST /v1/webhook-endpoints (the `WebhookEndpointsCreate` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Create an endpoint. It is enabled. The response is 201 and has the `secret`. The service shows the secret only once.
+// The secret has the form `whsec_` and the standard base64 of 32 random bytes.
+// Error codes of `UnprocessableContent`: `invalid_webhook_url` (`/url`) for a URL that is not an absolute URL,
+// has a scheme other than `https` (or `http` when the operator allows it), has user info or a fragment, or has more than 2048 characters.
+// `webhook_url_refused` (`/url`) for an IP literal in a refused range, or for the name `localhost` or a name under `.localhost`.
+// The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
+// The service checks the address again at each connection, as "Address rules" in `docs/conventions.md` says.
+// A host that is not a DNS name or a canonical IP literal gives 422 `invalid_webhook_url`.
+// `unknown_event_type` (`/eventTypes/<i>`) for a type that is not in the catalog.
+// `invalid_filter` (`/filter`) for a CEL filter that does not compile. The `FieldError.message` has the compiler message with a maximum of 512 characters.
+// `limit_exceeded` for more endpoints than the maximum. `validation_failed` for other errors.
+// The operation writes an audit entry with the action `events:webhook_endpoint:create`.
+// A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+// The entries have no secret and no URL.
+// The service publishes the event `events.webhook_endpoint.created`.
+func (c *ClientWithResponses) WebhookEndpointsCreateWithResponse(ctx context.Context, body WebhookEndpointsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*WebhookEndpointsCreateResponse, error) {
+	rsp, err := c.WebhookEndpointsCreate(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookEndpointsCreateResponse(rsp)
+}
+
+// WebhookEndpointsDeleteWithResponse performs a DELETE /v1/webhook-endpoints/{id} (the `WebhookEndpointsDelete` operationId) request.
+//
+// Delete an endpoint and its deliveries.
+// The operation writes an audit entry with the action `events:webhook_endpoint:delete`. A 403 writes an entry with the result `denied`.
+// It publishes the event `events.webhook_endpoint.deleted`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookEndpointsDeleteWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*WebhookEndpointsDeleteResponse, error) {
+	rsp, err := c.WebhookEndpointsDelete(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookEndpointsDeleteResponse(rsp)
+}
+
+// WebhookEndpointsGetWithResponse performs a GET /v1/webhook-endpoints/{id} (the `WebhookEndpointsGet` operationId) request.
+//
+// Get one endpoint. It does not have the secret. It has the `url`, which can hold a token of the receiver.
+// An `{id}` value that does not exist gives 404 `webhook_endpoint_not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookEndpointsGetWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*WebhookEndpointsGetResponse, error) {
+	rsp, err := c.WebhookEndpointsGet(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookEndpointsGetResponse(rsp)
+}
+
+// WebhookEndpointsUpdateWithBodyWithResponse performs a PATCH /v1/webhook-endpoints/{id} (the `WebhookEndpointsUpdate` operationId) request,
+// with any type of body and a specified content type.
+//
+// Change an endpoint. A field that is not in the body does not change. `null` for `description` or `filter` deletes the value.
+// The error codes of `UnprocessableContent` are the codes of `create`.
+// An update with no real change gives 200, writes no audit entry, and writes no event.
+// A change writes an audit entry with the action `events:webhook_endpoint:update` and the names of the changed fields.
+// It publishes the event `events.webhook_endpoint.updated`. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+// The entries have no secret and no URL.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookEndpointsUpdateWithBodyWithResponse(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WebhookEndpointsUpdateResponse, error) {
+	rsp, err := c.WebhookEndpointsUpdateWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookEndpointsUpdateResponse(rsp)
+}
+
+// WebhookEndpointsUpdateWithResponse performs a PATCH /v1/webhook-endpoints/{id} (the `WebhookEndpointsUpdate` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Change an endpoint. A field that is not in the body does not change. `null` for `description` or `filter` deletes the value.
+// The error codes of `UnprocessableContent` are the codes of `create`.
+// An update with no real change gives 200, writes no audit entry, and writes no event.
+// A change writes an audit entry with the action `events:webhook_endpoint:update` and the names of the changed fields.
+// It publishes the event `events.webhook_endpoint.updated`. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+// The entries have no secret and no URL.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *ClientWithResponses) WebhookEndpointsUpdateWithResponse(ctx context.Context, id ResourceId, body WebhookEndpointsUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*WebhookEndpointsUpdateResponse, error) {
+	rsp, err := c.WebhookEndpointsUpdate(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookEndpointsUpdateResponse(rsp)
+}
+
+// WebhookDeliveriesListWithResponse performs a GET /v1/webhook-endpoints/{id}/deliveries (the `WebhookDeliveriesList` operationId) request.
+//
+// List the deliveries of an endpoint in the order of `createdAt` descending, then `id` descending.
+// The filters are `status`, `from`, and `to`. `from` and `to` filter `createdAt`. They have the rules of "Time range filters" in `docs/conventions.md`.
+// A `from` that is not before `to` gives 400 `invalid_parameter`.
+// No delivery has a response body of the receiver. The list does not show a delivery after the retention period.
+// An invalid filter gives 400 `invalid_parameter`. A bad page token gives 400 `invalid_page_token`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookDeliveriesListWithResponse(ctx context.Context, id ResourceId, params *WebhookDeliveriesListParams, reqEditors ...RequestEditorFn) (*WebhookDeliveriesListResponse, error) {
+	rsp, err := c.WebhookDeliveriesList(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookDeliveriesListResponse(rsp)
+}
+
+// WebhookDeliveriesReplayRangeWithBodyWithResponse performs a POST /v1/webhook-endpoints/{id}/deliveries/replay (the `WebhookDeliveriesReplayRange` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replay the deliveries of a time range. `from` and `to` filter `createdAt`. `from` is inclusive and `to` is exclusive.
+// `statuses` has the default `["dead"]`. The values are `dead` and `succeeded`.
+// A `from` that is not before `to` gives 422 `validation_failed` with the pointer `/from`.
+// A disabled endpoint gives 409 `webhook_endpoint_disabled` and changes nothing.
+// The response is 202 with `count`. More than 10000 matched deliveries give 422 `replay_range_too_large` and change nothing.
+// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+// A 422 writes an entry with the result `invalid`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookDeliveriesReplayRangeWithBodyWithResponse(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WebhookDeliveriesReplayRangeResponse, error) {
+	rsp, err := c.WebhookDeliveriesReplayRangeWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookDeliveriesReplayRangeResponse(rsp)
+}
+
+// WebhookDeliveriesReplayRangeWithResponse performs a POST /v1/webhook-endpoints/{id}/deliveries/replay (the `WebhookDeliveriesReplayRange` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replay the deliveries of a time range. `from` and `to` filter `createdAt`. `from` is inclusive and `to` is exclusive.
+// `statuses` has the default `["dead"]`. The values are `dead` and `succeeded`.
+// A `from` that is not before `to` gives 422 `validation_failed` with the pointer `/from`.
+// A disabled endpoint gives 409 `webhook_endpoint_disabled` and changes nothing.
+// The response is 202 with `count`. More than 10000 matched deliveries give 422 `replay_range_too_large` and change nothing.
+// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+// A 422 writes an entry with the result `invalid`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+func (c *ClientWithResponses) WebhookDeliveriesReplayRangeWithResponse(ctx context.Context, id ResourceId, body WebhookDeliveriesReplayRangeJSONRequestBody, reqEditors ...RequestEditorFn) (*WebhookDeliveriesReplayRangeResponse, error) {
+	rsp, err := c.WebhookDeliveriesReplayRange(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookDeliveriesReplayRangeResponse(rsp)
+}
+
+// WebhookDeliveriesGetWithResponse performs a GET /v1/webhook-endpoints/{id}/deliveries/{deliveryId} (the `WebhookDeliveriesGet` operationId) request.
+//
+// Get one delivery with its attempts and the event. A maximum of 100 attempts. No field has the response body of the receiver.
+// The event has its `data`. The permission `events:webhook_delivery:read` gives access to the `data` of the events of the endpoint.
+// A delivery of another endpoint, of a deleted endpoint, or after the retention period gives 404 `webhook_delivery_not_found`.
+// An endpoint that does not exist gives 404 `webhook_endpoint_not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookDeliveriesGetWithResponse(ctx context.Context, id ResourceId, deliveryId ResourceId, reqEditors ...RequestEditorFn) (*WebhookDeliveriesGetResponse, error) {
+	rsp, err := c.WebhookDeliveriesGet(ctx, id, deliveryId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookDeliveriesGetResponse(rsp)
+}
+
+// WebhookDeliveriesReplayWithResponse performs a POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay (the `WebhookDeliveriesReplay` operationId) request.
+//
+// Replay one delivery. The response is 202 with the delivery. The service sets the delivery to `pending` and starts a new age window.
+// A `pending` or `sending` delivery gives 409 `webhook_delivery_in_progress`. A disabled endpoint gives 409 `webhook_endpoint_disabled`.
+// The `webhook-id` of the replay is the same as for the first attempt. The receiver must delete duplicates by `webhook-id`.
+// The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+// Error codes of `NotFound`: `webhook_endpoint_not_found` and `webhook_delivery_not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookDeliveriesReplayWithResponse(ctx context.Context, id ResourceId, deliveryId ResourceId, reqEditors ...RequestEditorFn) (*WebhookDeliveriesReplayResponse, error) {
+	rsp, err := c.WebhookDeliveriesReplay(ctx, id, deliveryId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookDeliveriesReplayResponse(rsp)
+}
+
+// WebhookEndpointsDisableWithResponse performs a POST /v1/webhook-endpoints/{id}/disable (the `WebhookEndpointsDisable` operationId) request.
+//
+// Disable an endpoint. `disabledReason` is `admin`. The service stops new deliveries to it. A disabled endpoint stays disabled (200, no change).
+// The operation writes an audit entry with the action `events:webhook_endpoint:disable`. A 403 writes an entry with the result `denied`.
+// It publishes the event `events.webhook_endpoint.disabled` with the reason `admin`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookEndpointsDisableWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*WebhookEndpointsDisableResponse, error) {
+	rsp, err := c.WebhookEndpointsDisable(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookEndpointsDisableResponse(rsp)
+}
+
+// WebhookEndpointsEnableWithResponse performs a POST /v1/webhook-endpoints/{id}/enable (the `WebhookEndpointsEnable` operationId) request.
+//
+// Enable an endpoint. This also clears `disabledReason`, `disabledAt`, and `failingSince`. An enabled endpoint stays enabled (200, no change).
+// The operation writes an audit entry with the action `events:webhook_endpoint:enable`. A 403 writes an entry with the result `denied`.
+// It publishes the event `events.webhook_endpoint.enabled`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookEndpointsEnableWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*WebhookEndpointsEnableResponse, error) {
+	rsp, err := c.WebhookEndpointsEnable(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookEndpointsEnableResponse(rsp)
+}
+
+// WebhookEndpointsRotateSecretWithResponse performs a POST /v1/webhook-endpoints/{id}/rotate-secret (the `WebhookEndpointsRotateSecret` operationId) request.
+//
+// Make a new secret. The response has the new `secret`. The service shows it only once.
+// During the grace time (default 24 hours), the service signs with the new and the old secret. `previousSecretExpiresAt` gives the end.
+// The operation writes an audit entry with the action `events:webhook_endpoint:rotate_secret`. The entry has no secret.
+// A 403 writes an entry with the result `denied`.
+// It publishes the event `events.webhook_endpoint.secret_rotated`.
+// Error code of `NotFound`: `webhook_endpoint_not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WebhookEndpointsRotateSecretWithResponse(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*WebhookEndpointsRotateSecretResponse, error) {
+	rsp, err := c.WebhookEndpointsRotateSecret(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWebhookEndpointsRotateSecretResponse(rsp)
 }
 
 // ParseEventTypeRegistrationsListResponse parses an HTTP response from a EventTypeRegistrationsListWithResponse call
@@ -2096,6 +6355,2810 @@ func ParseEventTypesGetResponse(rsp *http.Response) (*EventTypesGetResponse, err
 	switch {
 	case rsp.StatusCode == 503:
 		var headers EventTypesGetResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookEndpointsListResponse parses an HTTP response from a WebhookEndpointsListWithResponse call
+func ParseWebhookEndpointsListResponse(rsp *http.Response) (*WebhookEndpointsListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookEndpointsListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WebhookEndpointPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers WebhookEndpointsListResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookEndpointsListResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookEndpointsListResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookEndpointsListResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookEndpointsListResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookEndpointsListResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookEndpointsListResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookEndpointsCreateResponse parses an HTTP response from a WebhookEndpointsCreateWithResponse call
+func ParseWebhookEndpointsCreateResponse(rsp *http.Response) (*WebhookEndpointsCreateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookEndpointsCreateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest WebhookEndpointWithSecret
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WebhookUnprocessableContent
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers WebhookEndpointsCreateResponse201Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers201 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookEndpointsCreateResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookEndpointsCreateResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookEndpointsCreateResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 422:
+		var headers WebhookEndpointsCreateResponse422Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers422 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookEndpointsCreateResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookEndpointsCreateResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookEndpointsCreateResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookEndpointsDeleteResponse parses an HTTP response from a WebhookEndpointsDeleteWithResponse call
+func ParseWebhookEndpointsDeleteResponse(rsp *http.Response) (*WebhookEndpointsDeleteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookEndpointsDeleteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebhookNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		var headers WebhookEndpointsDeleteResponse204Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookEndpointsDeleteResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookEndpointsDeleteResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookEndpointsDeleteResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers WebhookEndpointsDeleteResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookEndpointsDeleteResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookEndpointsDeleteResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookEndpointsDeleteResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookEndpointsGetResponse parses an HTTP response from a WebhookEndpointsGetWithResponse call
+func ParseWebhookEndpointsGetResponse(rsp *http.Response) (*WebhookEndpointsGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookEndpointsGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WebhookEndpoint
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebhookNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers WebhookEndpointsGetResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookEndpointsGetResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookEndpointsGetResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookEndpointsGetResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers WebhookEndpointsGetResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookEndpointsGetResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookEndpointsGetResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookEndpointsGetResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookEndpointsUpdateResponse parses an HTTP response from a WebhookEndpointsUpdateWithResponse call
+func ParseWebhookEndpointsUpdateResponse(rsp *http.Response) (*WebhookEndpointsUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookEndpointsUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WebhookEndpoint
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebhookNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WebhookUnprocessableContent
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers WebhookEndpointsUpdateResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookEndpointsUpdateResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookEndpointsUpdateResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookEndpointsUpdateResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers WebhookEndpointsUpdateResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 422:
+		var headers WebhookEndpointsUpdateResponse422Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers422 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookEndpointsUpdateResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookEndpointsUpdateResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookEndpointsUpdateResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookDeliveriesListResponse parses an HTTP response from a WebhookDeliveriesListWithResponse call
+func ParseWebhookDeliveriesListResponse(rsp *http.Response) (*WebhookDeliveriesListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookDeliveriesListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WebhookDeliveryPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebhookNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers WebhookDeliveriesListResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookDeliveriesListResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookDeliveriesListResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookDeliveriesListResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers WebhookDeliveriesListResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookDeliveriesListResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookDeliveriesListResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookDeliveriesListResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookDeliveriesReplayRangeResponse parses an HTTP response from a WebhookDeliveriesReplayRangeWithResponse call
+func ParseWebhookDeliveriesReplayRangeResponse(rsp *http.Response) (*WebhookDeliveriesReplayRangeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookDeliveriesReplayRangeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest WebhookReplayResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebhookNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WebhookConflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WebhookUnprocessableContent
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 202:
+		var headers WebhookDeliveriesReplayRangeResponse202Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers202 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookDeliveriesReplayRangeResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookDeliveriesReplayRangeResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookDeliveriesReplayRangeResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers WebhookDeliveriesReplayRangeResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers WebhookDeliveriesReplayRangeResponse409Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 422:
+		var headers WebhookDeliveriesReplayRangeResponse422Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers422 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookDeliveriesReplayRangeResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookDeliveriesReplayRangeResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookDeliveriesReplayRangeResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookDeliveriesGetResponse parses an HTTP response from a WebhookDeliveriesGetWithResponse call
+func ParseWebhookDeliveriesGetResponse(rsp *http.Response) (*WebhookDeliveriesGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookDeliveriesGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WebhookDeliveryDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebhookNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers WebhookDeliveriesGetResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookDeliveriesGetResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookDeliveriesGetResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookDeliveriesGetResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers WebhookDeliveriesGetResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookDeliveriesGetResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookDeliveriesGetResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookDeliveriesGetResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookDeliveriesReplayResponse parses an HTTP response from a WebhookDeliveriesReplayWithResponse call
+func ParseWebhookDeliveriesReplayResponse(rsp *http.Response) (*WebhookDeliveriesReplayResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookDeliveriesReplayResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest WebhookDelivery
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebhookNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WebhookConflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 202:
+		var headers WebhookDeliveriesReplayResponse202Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers202 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookDeliveriesReplayResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookDeliveriesReplayResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookDeliveriesReplayResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers WebhookDeliveriesReplayResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers WebhookDeliveriesReplayResponse409Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookDeliveriesReplayResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookDeliveriesReplayResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookDeliveriesReplayResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookEndpointsDisableResponse parses an HTTP response from a WebhookEndpointsDisableWithResponse call
+func ParseWebhookEndpointsDisableResponse(rsp *http.Response) (*WebhookEndpointsDisableResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookEndpointsDisableResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WebhookEndpoint
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebhookNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers WebhookEndpointsDisableResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookEndpointsDisableResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookEndpointsDisableResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookEndpointsDisableResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers WebhookEndpointsDisableResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookEndpointsDisableResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookEndpointsDisableResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookEndpointsDisableResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookEndpointsEnableResponse parses an HTTP response from a WebhookEndpointsEnableWithResponse call
+func ParseWebhookEndpointsEnableResponse(rsp *http.Response) (*WebhookEndpointsEnableResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookEndpointsEnableResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WebhookEndpoint
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebhookNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers WebhookEndpointsEnableResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookEndpointsEnableResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookEndpointsEnableResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookEndpointsEnableResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers WebhookEndpointsEnableResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookEndpointsEnableResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookEndpointsEnableResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookEndpointsEnableResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseWebhookEndpointsRotateSecretResponse parses an HTTP response from a WebhookEndpointsRotateSecretWithResponse call
+func ParseWebhookEndpointsRotateSecretResponse(rsp *http.Response) (*WebhookEndpointsRotateSecretResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WebhookEndpointsRotateSecretResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WebhookEndpointWithSecret
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebhookBadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WebhookUnauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebhookForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebhookNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest WebhookTooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest WebhookInternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WebhookServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers WebhookEndpointsRotateSecretResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers WebhookEndpointsRotateSecretResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers WebhookEndpointsRotateSecretResponse401Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers WebhookEndpointsRotateSecretResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers WebhookEndpointsRotateSecretResponse404Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers WebhookEndpointsRotateSecretResponse429Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int32
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers WebhookEndpointsRotateSecretResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers WebhookEndpointsRotateSecretResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Pragma"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Pragma", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Pragma = value
+		}
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int32
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: "int32"}); err != nil {

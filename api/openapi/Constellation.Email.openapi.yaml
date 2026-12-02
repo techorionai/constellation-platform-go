@@ -199,6 +199,7 @@ paths:
         `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
         The response can be larger than 4 MiB. A client must set its response size limit.
         A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+        If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
         The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
         The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
       parameters:
@@ -628,6 +629,7 @@ paths:
       description: |-
         Get the raw RFC 5322 bytes of an inbound message.
         The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+        If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
         The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
         The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
         The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
@@ -4322,8 +4324,10 @@ components:
       description: |-
         Data of the event `email.inbound.received`. The service stored and parsed an inbound message.
         The service publishes the event only for a message that it stored and parsed, and that has no virus verdict `fail`.
+        The service publishes the event for each virus verdict other than `fail`. A consumer checks `verdicts.virus` after it reads the message.
         The data has no address, no subject, no header value, no `Message-ID`, and no content.
         A consumer reads the message with `InboundMessages_get` and the scope `email:inbound:read`.
+      additionalProperties: false
     EmailInboundReceivedEvent:
       type: object
       required:
@@ -4365,6 +4369,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^inbound-messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -4474,6 +4479,7 @@ components:
         Data of the event `email.message.bounced`. The mail system rejected the message.
         `bounceType` is `permanent` for a rejection of the 5xx class, `transient` for the 4xx class,
         and `undetermined` for a rejection with no known class.
+      additionalProperties: false
     EmailMessageBouncedEvent:
       type: object
       required:
@@ -4515,6 +4521,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -4574,6 +4581,7 @@ components:
           maximum: 50
           description: Number of recipients that this event is about.
       description: Data of the event `email.message.complained`. A recipient marked the message as unwanted.
+      additionalProperties: false
     EmailMessageComplainedEvent:
       type: object
       required:
@@ -4615,6 +4623,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -4677,6 +4686,7 @@ components:
         Data of the event `email.message.delivered`. The mail system delivered the message.
         `recipientCount` is the number of recipients that this one event is about.
         A notification can be about only some recipients of a message.
+      additionalProperties: false
     EmailMessageDeliveredEvent:
       type: object
       required:
@@ -4718,6 +4728,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -4788,6 +4799,7 @@ components:
             - $ref: '#/components/schemas/EmailFailureCode'
           description: Reason of the failure.
       description: Data of the event `email.message.failed`. The service did not send the message and does not try again.
+      additionalProperties: false
     EmailMessageFailedEvent:
       type: object
       required:
@@ -4829,6 +4841,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -4896,6 +4909,7 @@ components:
       description: |-
         Data of the event `email.message.sent`. The service sent the message to the mail system.
         It has no address, no subject, and no content.
+      additionalProperties: false
     EmailMessageSentEvent:
       type: object
       required:
@@ -4937,6 +4951,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -4996,6 +5011,7 @@ components:
           maximum: 50
           description: Number of recipients that this event is about.
       description: Data of the event `email.message.suppressed`. The service did not send to the recipients because they are on the suppression list.
+      additionalProperties: false
     EmailMessageSuppressedEvent:
       type: object
       required:
@@ -5037,6 +5053,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -5764,6 +5781,14 @@ components:
           type: string
           format: date-time
           description: Time when the service sent the message.
+        messageIdHeader:
+          allOf:
+            - $ref: '#/components/schemas/MessageIdText'
+          description: |-
+            Value of the `Message-ID` header that the provider sent.
+            The field is present after the provider accepted the message for one or more recipients, at the same time as `sentAt`. Before that, the field is absent.
+            A provider can replace the header that the service made. Thus a consumer must use this value and not make its own.
+            A sender that keeps this value can match it with `In-Reply-To` of an inbound reply.
         failureCode:
           allOf:
             - $ref: '#/components/schemas/EmailFailureCode'

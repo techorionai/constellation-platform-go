@@ -792,6 +792,12 @@ type Message struct {
 	// Id ID of the message.
 	Id ResourceId `json:"id"`
 
+	// MessageIdHeader Value of the `Message-ID` header that the provider sent.
+	// The field is present after the provider accepted the message for one or more recipients, at the same time as `sentAt`. Before that, the field is absent.
+	// A provider can replace the header that the service made. Thus a consumer must use this value and not make its own.
+	// A sender that keeps this value can match it with `In-Reply-To` of an inbound reply.
+	MessageIdHeader *MessageIdText `json:"messageIdHeader,omitempty"`
+
 	// Recipients Recipients of the message.
 	Recipients []MessageRecipient `json:"recipients"`
 
@@ -1385,6 +1391,7 @@ type ClientInterface interface {
 	// `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
 	// The response can be larger than 4 MiB. A client must set its response size limit.
 	// A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+	// If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
 	// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
 	// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
 	InboundMessagesGet(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1408,6 +1415,7 @@ type ClientInterface interface {
 	//
 	// Get the raw RFC 5322 bytes of an inbound message.
 	// The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+	// If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
 	// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
 	// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
 	// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
@@ -1675,6 +1683,7 @@ func (c *Client) InboundMessagesList(ctx context.Context, params *InboundMessage
 // `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
 // The response can be larger than 4 MiB. A client must set its response size limit.
 // A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+// If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
 // The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
 // The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
 func (c *Client) InboundMessagesGet(ctx context.Context, id ResourceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -1718,6 +1727,7 @@ func (c *Client) InboundMessagesGetAttachment(ctx context.Context, id ResourceId
 //
 // Get the raw RFC 5322 bytes of an inbound message.
 // The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+// If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
 // The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
 // The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
 // The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
@@ -3195,6 +3205,7 @@ type ClientWithResponsesInterface interface {
 	// `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
 	// The response can be larger than 4 MiB. A client must set its response size limit.
 	// A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+	// If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
 	// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
 	// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
 	//
@@ -3222,6 +3233,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Get the raw RFC 5322 bytes of an inbound message.
 	// The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+	// If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
 	// The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
 	// The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
 	// The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
@@ -6372,6 +6384,7 @@ func (c *ClientWithResponses) InboundMessagesListWithResponse(ctx context.Contex
 // `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
 // The response can be larger than 4 MiB. A client must set its response size limit.
 // A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+// If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
 // The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
 // The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
 //
@@ -6411,6 +6424,7 @@ func (c *ClientWithResponses) InboundMessagesGetAttachmentWithResponse(ctx conte
 //
 // Get the raw RFC 5322 bytes of an inbound message.
 // The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+// If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
 // The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
 // The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
 // The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.

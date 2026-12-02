@@ -8,7 +8,7 @@ import (
 )
 
 // U1: the generated names of the identity and events clients from the contract
-// v0.13.0. The check is here because the lint rule for clients/email denies
+// v0.19.0. The check is here because the lint rule for clients/email denies
 // imports of other adapters in that package.
 func TestU1IdentityAndEventsNames(t *testing.T) {
 	// The code compiles only if the generated names exist.
