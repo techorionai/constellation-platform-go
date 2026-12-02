@@ -37,9 +37,9 @@ func newClient(t *testing.T, url string, ts auth.TokenSource, opts ...email.Opti
 const messageJSON = `{"id":"11111111-1111-4111-8111-111111111111","app":"demo","status":"queued","from":"a@example.com","to":["b@example.com"],"subject":"s","sendAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}`
 
 // U1: the contract version and the generated names.
-func TestU1ContractV0130(t *testing.T) {
+func TestU1ContractV0190(t *testing.T) {
 	raw, err := os.ReadFile("../../api/openapi/CONTRACTS_VERSION")
-	if err != nil || strings.TrimSpace(string(raw)) != "v0.13.0" {
+	if err != nil || strings.TrimSpace(string(raw)) != "v0.19.0" {
 		t.Fatalf("CONTRACTS_VERSION = %q, %v", raw, err)
 	}
 	// The code compiles only if the generated names exist.

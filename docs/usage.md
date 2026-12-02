@@ -2316,6 +2316,7 @@ Rules and limits:
 - The caller gives the scopes. The client asks for the audience `events`. The package imports the port `auth.TokenSource`, not the adapter `auth/clientcred`.
 - The client does not follow redirects, because a redirect target must not get the token.
 - The client reads a response body of 1 MiB at most. The option `WithMaxResponseBytes(n)` changes the limit. The range is 1 KiB to 64 MiB, and a value out of range gives an error. A catalog page can be many MiB, so a catalog reader sets a larger limit or a small `pageSize`. A larger body gives the error `events.ErrResponseTooLarge`, which `EventTypeRegistry.Register` maps to `eventtypes.ErrRejected` for a 2xx or another 4xx status. A 401 or 403 status gives `eventtypes.ErrDenied`. A 408, 429, or 5xx status gives `eventtypes.ErrUnavailable`, because a retry can work. A retry of a rejected response with the same limit gets the same body, so do not retry it.
+- The generated client has the webhook endpoint and webhook delivery operations, for example `WebhookEndpointsListWithResponse` and `WebhookDeliveriesReplayWithResponse`. The package has no wrapper for them. Use the generated methods.
 - The update steps of the generated client are the same as for `clients/identity`. Copy both OpenAPI files of the new tag.
 
 ## clients/email
@@ -2403,6 +2404,7 @@ Rules and limits:
 - The client does not check the patterns and length limits of the contract. The service enforces them.
 - The email provider is a setting of the email service and not of the caller. The client has no provider type, field, or name.
 - The client does not have the operation that an email provider calls to send delivery notifications. A service never calls it.
+- `Message.MessageIdHeader` is the `Message-ID` header that the provider sent. It is non-nil only when `Message.SentAt` is non-nil. It is nil in the 202 response of `MessagesSend` before the send. It is also nil for a message with no accepted recipient, for example a `failed` or `suppressed` message. To thread a reply, read it with `MessagesGetWithResponse` after the status `sent` or `partially_sent`. Do not make your own value, because Amazon SES replaces the header.
 - The update steps of the generated client are the same as for `clients/identity`. Copy the 3 OpenAPI files of the new tag.
 
 #### Upgrade to v0.18.0
@@ -2411,6 +2413,13 @@ Rules and limits:
 - A too-large 401 or 403 response now gives `email.ErrDenied`. A too-large 408, 429, or 5xx response now gives `email.ErrUnavailable`. Other statuses still give `email.ErrRejected`.
 - `Error.Status` is now the status of the response for a too-large error. Before, it was 0. The text of the error now has the status.
 - A caller that retries on `email.ErrUnavailable` now also retries a too-large proxy error page. Check that your retry has a backoff and a limit.
+
+#### Upgrade to v0.19.0
+
+- The contract copies are at `v0.19.0`. The copies were at `v0.13.0`, so the update also has the contract changes of `v0.14.0` to `v0.18.0`.
+- `email.Message` has the new optional field `MessageIdHeader`. See the rules above.
+- The generated events client has new webhook endpoint and webhook delivery operations. The package has no wrapper for them. Each name of the old client stays.
+- The generated identity client does not change.
 
 ## eventtypes
 
